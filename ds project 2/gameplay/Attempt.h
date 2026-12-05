@@ -3,6 +3,7 @@
 enum class Input
 {
     Choice,
+    Dispatch,
     Vertex,
     Edge,
     Start,
@@ -69,6 +70,10 @@ struct Attempt
     long long residual(int u, int v, int &id) const;
 
   public:
-    std::vector<IDs> paths;
+    std::vector<IDs> shipments;
+    IDs loads;
+    Values hops;
+    bool undoHop();
+    void updateWalk();
 };
 int rating(bool valid, bool route, long long cost, long long optimum, int mistakes);

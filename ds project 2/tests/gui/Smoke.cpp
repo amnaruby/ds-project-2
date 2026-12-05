@@ -40,7 +40,7 @@ void draw(int x = -1, int y = -1)
 void play(int x)
 {
     expect(!game.done(), "unexpected extra choice");
-    if (game.next().input != Input::Choice && game.next().input != Input::Group)
+    if (game.next().input != Input::Choice && game.next().input != Input::Dispatch && game.next().input != Input::Group)
     {
         auto p = game.next().input == Input::Edge ? badge(x) : node(x);
         draw(int(p.x), int(p.y));
@@ -66,6 +66,7 @@ int main(int argc, char **argv)
     InitWindow(ScreenWidth, ScreenHeight, "Vault Heist tests");
     if (!IsWindowReady())
         return 4;
+    std::filesystem::current_path("../..");
     InitializeUI();
     campaign.load(Campaign::location());
     try
@@ -90,6 +91,12 @@ int main(int argc, char **argv)
             draw(95, 460);
             expect(page == 1, "locked level");
             draw(95, 335);
+            expect(briefing, "tutorial briefing");
+            draw();
+            draw();
+            TakeScreenshot("briefing.png");
+            draw(960, 620);
+            expect(!briefing, "start mission");
             draw();
             draw();
             TakeScreenshot("tutorial.png");
@@ -116,6 +123,13 @@ int main(int argc, char **argv)
             for (int i = 1; i < 10; i++)
             {
                 expect(page == 3 && mission == i, "next mission");
+                expect(briefing, "new mission briefing");
+                draw();
+                draw();
+                if (i == 9)
+                    TakeScreenshot("supply-brief.png");
+                draw(950, 610);
+                expect(!briefing, "briefing dismissed");
                 draw(80, 750);
                 expect(showingDemo, "run");
                 for (size_t j = 0; j < game.demo.states.size() + 1; j++)
@@ -134,12 +148,29 @@ int main(int argc, char **argv)
                     expect(page == 4 && !passed && game.failed(), "route heat failure");
                     draw(985, 390);
                     expect(page == 3 && !game.heat, "retry after failure");
+                    for (int v : {0, 2, 1, 3, 4, 1, 3, 4})
+                        play(v);
+                    draw(550, 755);
+                    expect(page == 4 && stars == 2 && game.cost == 8, "near optimal result");
+                    draw();
+                    draw();
+                    TakeScreenshot("two-stars.png");
+                    draw(985, 390);
+                    expect(!briefing && !game.heat, "replay after win");
                 }
                 draw(250, 755);
                 expect(details, "details");
                 draw();
                 draw(250, 755);
                 expect(!details, "summary");
+                if (i == 9)
+                {
+                    play(0);
+                    play(1);
+                    draw(740, 749);
+                    expect(game.walk == IDs{0}, "undo on map");
+                    draw(395, 750);
+                }
                 int count = 0;
                 while (!game.done() && count++ < 60)
                 {
@@ -155,6 +186,12 @@ int main(int argc, char **argv)
                         x = game.demo.route(graph.size() - 1).at(game.route.size());
                     if (i == 1)
                         x = game.suggestion();
+                    if (i == 9 && game.walk.size() == 2 && game.player.total == 0)
+                    {
+                        draw();
+                        draw();
+                        TakeScreenshot("route.png");
+                    }
                     if (game.cursor == 1)
                     {
                         draw();
@@ -182,12 +219,24 @@ int main(int argc, char **argv)
                 draw(550, 755);
                 expect(page == 4 && passed && !saveError && stars == 3, "validation");
 
+                draw();
+                draw();
+                if (i == 2)
+                    TakeScreenshot("compare.png");
+                if (i == 9)
+                    TakeScreenshot("delivery.png");
                 if (i < 9)
                     draw(990, 315);
                 else
                     draw(990, 460);
             }
             expect(page == 1 && campaign.best[9] == 3, "all cleared");
+            draw(95, 335);
+            expect(page == 3 && !briefing, "skip replay briefing");
+            draw(910, 750);
+            expect(briefing, "reopen briefing");
+            draw(955, 613);
+            expect(!briefing, "return to play");
             draw();
         }
         std::cout << "PASS " << argv[1] << "\n";

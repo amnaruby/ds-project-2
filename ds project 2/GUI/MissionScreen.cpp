@@ -12,14 +12,84 @@ const char *objective[] = {"Repair the missing records. Answer four questions ab
                            "Split the crew so neighbours always belong to opposite teams.",
                            "Find the districts and roads that could split the network.",
                            "Move as many supplies as possible from the vault to the airfield."};
+struct Brief
+{
+    const char *story;
+    const char *move;
+    const char *lesson;
+};
+const Brief briefs[] = {
+    {"The alarm wiped the city records. Your crew needs a reliable map before leaving the vault.",
+     "Read the record on the right. Click one answer below the map for each of four questions.",
+     "Circles are districts. Lines are streets. Count the streets touching a district to find its degree."},
+    {"The radio has gone quiet. Two scouts are missing on the other side of the city.",
+     "Start at 0. Scan nearby districts first, then follow one path deeply. Find the isolated pair and trace a loop.",
+     "BFS keeps a waiting line. DFS follows a branch to its end and returns to the last fork."},
+    {"Patrols are closing in. Your driver needs a low-cost route from the Vault to the Airfield.",
+     "Tap the lowest unsettled cost until every district is priced. Then trace your own route from 0 to 4.",
+     "Dijkstra checks cheaper connections after each pick. Only travel raises heat. Stay below 13."},
+    {"A toll refund changes the escape plan. An expensive road may now lead to a cheaper trip.",
+     "Check the rebate, compare two price sweeps, then trace a route from 0 to 4. Stay below 11 heat.",
+     "Bellman-Ford checks streets again because a negative toll can lower an earlier price. Each move adds two heat."},
+    {"The surface roads are watched. Your crew must join the districts through tunnels.",
+     "For each amber street, choose Connect or Skip. Finish with every district connected.",
+     "Kruskal considers cheap streets first. Two ends already in one group would create a loop."},
+    {"The blackout has reached the escape lifts. Bring every district back online.",
+     "Pick a generator district. Click a cheapest street label linking power to a dark district.",
+     "Prim grows one connected network. A street between two dark districts cannot carry power yet."},
+    {"The lift and gate have separate locks. The whole crew must be ready before extraction.",
+     "Tap an open task. Get the keycard and restore power, then unlock the gate and call the lift in any legal order.",
+     "An arrow points to the task that must wait. A task opens when all incoming requirements are complete."},
+    {"Two radio channels are available. Nearby scouts interfere if they share a channel.",
+     "Choose A or B for each amber district. Start with either team and keep neighbours apart.",
+     "Two-colouring works when every street joins different teams. A dashed warning marks a conflict."},
+    {"A single outage could strand the crew. Find the weak spots before the patrol cuts power.",
+     "Tap critical districts first, then street labels. Each test starts with the original map.",
+     "If a removal splits the map, the district is an articulation point or the street is a bridge."},
+    {"The last truck is waiting at the airfield. Send the crew supplies through streets with limited space.",
+     "Click 0, then each stop to 5 using the fewest open streets. Choose the load and press Send. Repeat until "
+     "blocked.",
+     "Each label shows used space / capacity. The least spare space on a route limits the shipment."}};
+void DrawBriefing()
+{
+    DrawHeader();
+    Grid(40, 125, 1195, 608);
+    DrawRectangle(86, 151, 1108, 532, Panel);
+    DrawRectangle(86, 151, 1108, 4, Gold);
+    DrawUIText(TextFormat("MISSION  %d.%d     /     FIELD BRIEFING", mission / 2 + 1, mission % 2 + 1), 125, 187, 18,
+               Gold);
+    DrawUIText(MissionNames[mission], 123, 222, 40, TextMain);
+    auto &b = briefs[mission];
+    DrawWrapped(b.story, 126, 287, 990, 24, TextMain);
+    DrawLine(126, 372, 1150, 372, PanelLight);
+    DrawUIText("YOUR MOVE", 126, 401, 18, Gold);
+    DrawWrapped(b.move, 126, 438, 465, 21, TextMain);
+    DrawUIText(AlgorithmNames[mission], 655, 401, 19, Blue);
+    DrawWrapped(b.lesson, 655, 438, 486, 21, TextMain);
+    if (Clicked(Button(126, 594, 189, 53, "Campaign", PanelLight)))
+        page = 1;
+    if (Clicked(Button(880, 594, 260, 53, "Start mission", Gold)))
+        briefing = false;
+    DrawUIText("Hints are free. Replays skip this briefing.", 351, 609, 18, TextMuted);
+}
 void answer(int x)
 {
-    game.submit(x);
+    beforeAction = game.view;
+    chosen = x;
+    if (game.submit(x))
+        actionTime = GetTime();
+    else
+        actionTime = -10;
     if (game.failed())
         Finish();
 }
 void DrawMission()
 {
+    if (briefing)
+    {
+        DrawBriefing();
+        return;
+    }
     DrawUIText(TextFormat("ACT %02d   /   %d.%d", mission / 2 + 1, mission / 2 + 1, mission % 2 + 1), 42, 25, 17, Gold);
     DrawUIText(MissionNames[mission], 42, 48, 34, TextMain);
     DrawWrapped(objective[mission], 470, 33, 500, 21, TextMuted);
@@ -54,11 +124,13 @@ void DrawMission()
     else
     {
         string prompt = game.done() ? "All actions complete. Check your work." : game.next().prompt;
+        if (mission == 6 && !game.done())
+            prompt = "Tap an open task. Its incoming arrows must all be cleared.";
         DrawUIText(prompt.c_str(), 44, 611, 22, TextMain);
         if (!game.done())
         {
             auto &d = game.next();
-            if (d.input == Input::Choice || d.input == Input::Group)
+            if (d.input == Input::Choice || d.input == Input::Dispatch || d.input == Input::Group)
             {
                 float w = 804.f / d.labels.size();
                 for (int i = 0; i < (int)d.labels.size(); i++)
@@ -136,6 +208,17 @@ void DrawMission()
         !showingDemo && game.done())
     {
         Finish();
+        return;
+    }
+    if (!showingDemo && Clicked(Button(855, 729, 197, 46, "Briefing", PanelLight)))
+    {
+        briefing = true;
+        return;
+    }
+    if (!showingDemo && mission == 9 && !game.walk.empty() && Clicked(Button(686, 729, 156, 46, "Undo stop", Blue)))
+    {
+        game.undoHop();
+        actionTime = -10;
         return;
     }
     if (Clicked(Button(1070, 729, 168, 46, "Campaign", Panel)))
