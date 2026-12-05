@@ -53,6 +53,9 @@
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IntDir>$(ProjectDir)x64\$(Configuration)\obj\</IntDir>
+  </PropertyGroup>
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
   <ImportGroup Label="Shared">
@@ -148,19 +151,25 @@
     <ClInclude Include="backend\ReferenceGraphs.h" />
     <ClCompile Include="backend\Validator.cpp" />
     <ClInclude Include="backend\Validator.h" />
-    <ClCompile Include="tests\AlgorithmTests.cpp" />
-    <ClCompile Include="tests\GraphTests.cpp" />
-    <ClInclude Include="tests\Test.h" />
-    <ClCompile Include="tests\ValidatorTests.cpp" />
-    <ClCompile Include="benchmarks\Benchmark.cpp" />
+    <ClInclude Include="GUI\AppState.h" />
+    <ClCompile Include="GUI\main.cpp" />
+    <ClCompile Include="GUI\UICommon.cpp" />
+    <ClCompile Include="GUI\MainMenu.cpp" />
+    <ClCompile Include="GUI\CampaignScreen.cpp" />
+    <ClCompile Include="GUI\InstructionsScreen.cpp" />
+    <ClCompile Include="GUI\MissionScreen.cpp" />
+    <ClCompile Include="GUI\MissionController.cpp" />
+    <ClCompile Include="GUI\GraphRenderer.cpp" />
+    <ClCompile Include="GUI\StatePanel.cpp" />
+    <ClCompile Include="GUI\ResultScreen.cpp" />
   </ItemGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Users\MC\Downloads\raylib-6.2_win64_msvc16\raylib-6.2_win64_msvc16\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">D:\raylib-6.2_win64_msvc16\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Users\MC\Downloads\raylib-6.2_win64_msvc16\raylib-6.2_win64_msvc16\lib</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">D:\raylib-6.2_win64_msvc16\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">raylib.lib;winmm.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>

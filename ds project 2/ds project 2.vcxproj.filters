@@ -27,16 +27,34 @@
     <ClCompile Include="backend\Validator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="tests\AlgorithmTests.cpp">
+    <ClCompile Include="GUI\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="tests\GraphTests.cpp">
+    <ClCompile Include="GUI\UICommon.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="tests\ValidatorTests.cpp">
+    <ClCompile Include="GUI\MainMenu.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="benchmarks\Benchmark.cpp">
+    <ClCompile Include="GUI\CampaignScreen.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\InstructionsScreen.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\MissionScreen.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\MissionController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\GraphRenderer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\StatePanel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GUI\ResultScreen.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -56,7 +74,7 @@
     <ClInclude Include="backend\Validator.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="tests\Test.h">
+    <ClInclude Include="GUI\AppState.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
