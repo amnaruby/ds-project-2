@@ -167,10 +167,10 @@
   <ItemDefinitionGroup>
     <ClCompile>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Users\MC\Downloads\raylib-6.2_win64_msvc16\raylib-6.2_win64_msvc16\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Users\MC\Downloads\raylib-6.2_win64_msvc16\raylib-6.2_win64_msvc16\include;D:\raylib-6.2_win64_msvc16\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Users\MC\Downloads\raylib-6.2_win64_msvc16\raylib-6.2_win64_msvc16\lib</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">C:\Users\MC\Downloads\raylib-6.2_win64_msvc16\raylib-6.2_win64_msvc16\lib;D:\raylib-6.2_win64_msvc16\lib</AdditionalLibraryDirectories>
       <AdditionalDependencies Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">raylib.lib;winmm.lib;opengl32.lib;gdi32.lib;user32.lib;shell32.lib;kernel32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
@@ -187,16 +187,27 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(GameSmoke)'=='true'">
-    <ClCompile><PreprocessorDefinitions>GAMEPLAY_SMOKE;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <ClCompile>
+      <PreprocessorDefinitions>GAMEPLAY_SMOKE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <Link><IgnoreSpecificDefaultLibraries>MSVCRT;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries></Link>
+    <Link>
+      <IgnoreSpecificDefaultLibraries>MSVCRT;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+    </Link>
   </ItemDefinitionGroup>
   <!-- Optional fallback on hosts with an incompatible Visual Studio PDB service. -->
-  <PropertyGroup Condition="'$(NoPdbServer)'=='true'"><LinkIncremental>false</LinkIncremental></PropertyGroup>
+  <PropertyGroup Condition="'$(NoPdbServer)'=='true'">
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(NoPdbServer)'=='true'">
-    <ClCompile><DebugInformationFormat>OldStyle</DebugInformationFormat><MultiProcessorCompilation>true</MultiProcessorCompilation></ClCompile>
-    <Link><GenerateDebugInformation>false</GenerateDebugInformation></Link>
+    <ClCompile>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+    </Link>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
@@ -208,5 +219,3 @@
     <ClCompile Include="gameplay\Campaign.cpp" />
   </ItemGroup>
 </Project>
-
-
