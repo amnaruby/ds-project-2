@@ -11,3 +11,8 @@ bool critical(const Graph &, const Result &);
 bool flow(const Graph &, int, int, const Result &);
 bool districts(const Graph &, const Result &);
 } // namespace Validator
+namespace Validator
+{
+bool mapAnswer(const Graph &, int, const IDs &);
+bool routeCost(const Graph &, const IDs &, long long);
+} // namespace Validator

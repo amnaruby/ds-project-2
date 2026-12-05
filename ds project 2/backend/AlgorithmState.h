@@ -7,8 +7,8 @@ struct AlgorithmState
     int vertex = -1, edge = -1, pass = 0, components = 0;
     bool cycle = false, connected = true;
     long long total = 0, cutCapacity = 0, bottleneck = 0;
-    IDs order, parent, parentEdge, frontier, component, color, indegree, selected, discovery, low, bridges, points,
-        sourceSide, path;
+    IDs rejected, order, parent, parentEdge, frontier, component, color, indegree, selected, discovery, low, bridges,
+        points, sourceSide, path;
     Values distance, flow;
 };
 struct Result : AlgorithmState

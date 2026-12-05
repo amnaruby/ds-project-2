@@ -1,115 +1,164 @@
 #include "AppState.h"
-#include <cstdio>
-#include <iostream>
-
 using namespace std;
-
 namespace GUI
 {
+const char *objective[] = {"Repair the missing records. Answer four questions about the streets.",
+                           "Find the isolated crew and trace a loop before patrols arrive.",
+                           "Beat the lockdown. Find the cheapest route from 0 to 4.",
+                           "A toll rebate changes the route. Reach 4 at the lowest cost.",
+                           "Connect every district with the cheapest tunnel network.",
+                           "Power every district from a starting point of your choice.",
+                           "Open the security gates in an order that respects every lock.",
+                           "Split the crew so neighbours always belong to opposite teams.",
+                           "Find the districts and roads that could split the network.",
+                           "Move as many supplies as possible from the vault to the airfield."};
+void answer(int x)
+{
+    game.submit(x);
+    if (game.failed())
+        Finish();
+}
 void DrawMission()
 {
-    DrawHeader();
-
-    char heading[100];
-    snprintf(heading, sizeof(heading), "MISSION %02d  /  %s", mission + 1, MissionNames[mission]);
-    DrawUIText(heading, 48, 112, 22, TextMain);
-    DrawUIText(AlgorithmNames[mission], 49, 143, 16, Gold);
-    DrawWrapped(MissionBriefs[mission], 320, 141, 530, 16, TextMuted);
-
-    DrawPanel(40, 174, 830, 485, "CITY NETWORK");
-    DrawUIText("Click a vertex or street to inspect it.", 60, 213, 15, TextMuted);
-    const AlgorithmState *state = nullptr;
-
-    if (!result.states.empty())
+    DrawUIText(TextFormat("ACT %02d   /   %d.%d", mission / 2 + 1, mission / 2 + 1, mission % 2 + 1), 42, 25, 17, Gold);
+    DrawUIText(MissionNames[mission], 42, 48, 34, TextMain);
+    DrawWrapped(objective[mission], 470, 33, 500, 21, TextMuted);
+    DrawUIText(TextFormat("Errors %d    Hints %d", game.mistakes, game.hints), 1020, 34, 18, TextMain);
+    if (game.budget)
+        DrawUIText(TextFormat("Heat  %d / %d", game.heat, game.budget), 1020, 63, 18, Gold);
+    DrawRectangle(40, 115, 823, 482, Panel);
+    Grid(40, 115, 823, 482);
+    DrawUIText(showingDemo ? "PRACTICE   /   NO SCORE" : "FACILITY   /   LIVE MAP", 58, 128, 16, Blue);
+    auto s = showingDemo ? &game.demo.states.at(frame) : &game.view;
+    DrawGraph(s);
+    DrawStatePanel(s);
+    float fraction = game.done()    ? 1.f
+                     : mission == 9 ? float(game.player.total) / game.demo.total
+                                    : float(game.cursor) / game.decisions.size();
+    if (!showingDemo && !game.done() && mission != 9 && mission != 5)
+        DrawUIText(TextFormat("%d / %d", int(game.cursor + 1), int(game.decisions.size())), 780, 127, 16, TextMuted);
+    DrawRectangle(40, 598, 823, 4, PanelLight);
+    DrawRectangle(40, 598, int(823 * fraction), 4, Gold);
+    if (showingDemo)
     {
-        state = &result.states[stateIndex];
+        DrawUIText(TextFormat("Event %d of %d    /    %s", frame + 1, (int)game.demo.states.size(), s->event.c_str()),
+                   48, 619, 22, Gold);
+        if (Clicked(Button(48, 658, 160, 42, "Resume", Blue)))
+        {
+            showingDemo = false;
+            return;
+        }
+        if (mission == 1)
+            DrawTraversalModeButtons();
     }
-    DrawGraph(state);
-    DrawStatePanel(state);
-
-    if (Clicked(Button(48, 690, 138, 48, "Run", Gold)))
+    else
+    {
+        string prompt = game.done() ? "All actions complete. Check your work." : game.next().prompt;
+        DrawUIText(prompt.c_str(), 44, 611, 22, TextMain);
+        if (!game.done())
+        {
+            auto &d = game.next();
+            if (d.input == Input::Choice || d.input == Input::Group)
+            {
+                float w = 804.f / d.labels.size();
+                for (int i = 0; i < (int)d.labels.size(); i++)
+                    if (Clicked(Button(48 + i * w, 650, w - 9, 49, d.labels[i].c_str(),
+                                       game.help == 3 && game.suggestion() == i ? Gold : PanelLight)))
+                    {
+                        answer(i);
+                        return;
+                    }
+            }
+            else
+            {
+                DrawUIText(d.input == Input::Edge ? "Click a street label on the map."
+                                                  : "Click a numbered circle on the map.",
+                           48, 659, 20, Gold);
+                SelectGraphItem();
+                int x = d.input == Input::Edge ? selectedEdge : selectedVertex;
+                if (x >= 0)
+                {
+                    answer(x);
+                    return;
+                }
+            }
+            if (Clicked(Button(890, 650, 350, 48,
+                               game.help == 0   ? "Hint  1 / 3"
+                               : game.help == 1 ? "Hint  2 / 3"
+                               : game.help == 2 ? "Show next step"
+                                                : "Show again",
+                               Gold, true)))
+            {
+                if (game.help == 3)
+                {
+                    game.help = 2;
+                }
+                game.hint();
+                return;
+            }
+        }
+        string message = game.guidance.empty() ? game.feedback : game.guidance;
+        if (message.empty() && mission == 0)
+            message = "Each circle is a district. Count the streets touching it to find its degree.";
+        if (message.empty() && mission == 1)
+            message = "Start at the double ring around the Vault.";
+        if (!message.empty())
+        {
+            DrawRectangle(48, 512, 806, 79, Panel);
+            DrawWrapped(message.c_str(), 66, 525, 766, 19, game.wrong ? Color{252, 139, 146, 255} : Gold);
+        }
+    }
+    if (mission && Clicked(Button(48, 729, 154, 46, "Practice", PanelLight, mission != 0)) && mission)
     {
         RunAlgorithm();
+        return;
     }
-
-    if (Clicked(Button(202, 690, 138, 48, "Step", Blue)))
+    if (mission &&
+        Clicked(Button(216, 729, 140, 46,
+                       showingDemo ? "Step"
+                       : details   ? "Summary"
+                                   : "Details",
+                       PanelLight, mission != 0)) &&
+        mission)
     {
-        if (result.states.empty())
-        {
-            RunAlgorithm();
-        }
-        else if (stateIndex + 1 < (int)result.states.size())
-        {
-            ++stateIndex;
-        }
+        if (!showingDemo)
+            details = !details;
+        else if (frame + 1 < (int)game.demo.states.size())
+            frame++;
+        return;
     }
-
-    if (Clicked(Button(356, 690, 138, 48, "Restart", PanelLight)))
+    if (Clicked(Button(370, 729, 144, 46, "Restart", PanelLight)))
     {
-        RunAlgorithm();
-        stateIndex = 0;
-        validated = false;
-        passed = false;
-        mistakes = 0;
-        heat = 0;
+        PrepareMission(mission);
+        return;
     }
-
-    if (Clicked(Button(510, 690, 138, 48, "Check", Green)))
+    if (game.done() && !showingDemo && Clicked(Button(528, 729, 145, 46, "Check", Gold, !showingDemo && game.done())) &&
+        !showingDemo && game.done())
     {
-        passed = ValidateMission();
-        validated = true;
-
-        if (passed)
-        {
-            completed[mission] = true;
-            cout << "Good run. Mission " << mission + 1 << " is clear." << endl;
-        }
-        else
-        {
-            cout << "Not quite yet. Check the mission note and try again." << endl;
-        }
-
-        page = 4;
+        Finish();
+        return;
     }
-
-    if (Clicked(Button(1070, 690, 168, 48, "Campaign", Panel)))
-    {
+    if (Clicked(Button(1070, 729, 168, 46, "Campaign", Panel)))
         page = 1;
-    }
-
-    if (mission == 1)
-    {
-        DrawTraversalModeButtons();
-    }
-
-    SelectGraphItem();
 }
-
 void DrawTraversalModeButtons()
 {
-    const char *labels[3] = {"BFS", "DFS", "Components + cycle"};
-    const int positions[3] = {555, 645, 735};
-    const int widths[3] = {82, 82, 128};
-
-    for (int index = 0; index < 3; ++index)
-    {
-        Color color = PanelLight;
-
-        if (traversalMode == index)
+    const char *names[] = {"BFS", "DFS", "Components"};
+    for (int i = 0; i < 3; i++)
+        if (Clicked(Button(250 + 180.f * i, 658, 165, 42, names[i], PanelLight)))
         {
-            color = Gold;
+            for (int j = 0; j < (int)game.demo.states.size(); j++)
+            {
+                const auto &label = game.demo.states[j].event;
+                if (i == 0 || (i == 1 && label.find("DFS ") == 0) ||
+                    (i == 2 && label.find("BFS ") != 0 && label.find("DFS ") != 0))
+                {
+                    frame = j;
+                    break;
+                }
+            }
+            selectedVertex = selectedEdge = -1;
+            return;
         }
-
-        const Rectangle modeButton = Button((float)positions[index], 208, (float)widths[index], 34, labels[index], color);
-
-        if (Clicked(modeButton))
-        {
-            traversalMode = index;
-            result = Result{};
-            stateIndex = 0;
-            validated = false;
-        }
-    }
 }
-}
-
+} // namespace GUI

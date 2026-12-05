@@ -22,19 +22,15 @@ extern const Color Green;
 extern const Color Red;
 
 extern Graph graph;
-extern Result result;
+
 extern int page;
 extern int mission;
-extern int stateIndex;
+
 extern int selectedVertex;
 extern int selectedEdge;
-extern int traversalMode;
-extern bool completed[10];
-extern bool validated;
+
 extern bool passed;
 extern bool closeRequested;
-extern int mistakes;
-extern int heat;
 
 extern const char *MissionNames[10];
 extern const char *ActNames[5];
@@ -43,6 +39,9 @@ extern const char *AlgorithmNames[10];
 
 Rectangle Button(float x, float y, float width, float height, const char *label, Color fill, bool enabled = true);
 void DrawPanel(float x, float y, float width, float height, const char *heading);
+#ifdef GAMEPLAY_SMOKE
+extern Vector2 testClick;
+#endif
 bool Clicked(Rectangle rectangle);
 void InitializeUI();
 void ShutdownUI();
@@ -67,4 +66,23 @@ void DrawStatePanel(const AlgorithmState *state);
 void PrepareMission(int index);
 void RunAlgorithm();
 bool ValidateMission();
-}
+} // namespace GUI
+
+#include "../gameplay/Attempt.h"
+#include "../gameplay/Campaign.h"
+namespace GUI
+{
+extern Attempt game;
+extern Campaign campaign;
+extern bool showingDemo, saveError;
+extern int frame, stars;
+void Finish();
+} // namespace GUI
+namespace GUI
+{
+extern bool details;
+Vector2 node(int id);
+Vector2 badge(int id);
+void Grid(int x, int y, int w, int h);
+void Vault(int x, int y, int r);
+} // namespace GUI

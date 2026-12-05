@@ -54,6 +54,10 @@ bool traversal(const Graph &g, int s, const Result &r, bool breadth)
                 return false;
             if (breadth)
             {
+                for (int j = lastParent; j < index[r.parent[v]]; j++)
+                    for (auto a : g.neighbors(stack[j]))
+                        if (!seen[a.to])
+                            return false;
                 if (index[r.parent[v]] < lastParent)
                     return false;
                 lastParent = index[r.parent[v]];
@@ -136,11 +140,15 @@ bool tree(const Graph &g, const Result &r)
 {
     if (g.directed() || !g.size())
         return false;
-    auto seen = reach(g, 0);
-    if (!r.connected)
-        return find(seen.begin(), seen.end(), 0) != seen.end();
-    if ((int)r.selected.size() != g.size() - 1)
+    // Kruskal covers every component. Prim covers just the chosen start component.
+    int root = r.order.empty() ? 0 : r.order.front();
+    if (!valid(g, root))
         return false;
+    auto seen = reach(g, root);
+    bool connected = find(seen.begin(), seen.end(), 0) == seen.end();
+    if (r.connected != connected)
+        return false;
+    bool partial = !connected && !r.order.empty();
     Graph tree(g.size());
     long long total = 0;
     for (int id : r.selected)
@@ -148,10 +156,15 @@ bool tree(const Graph &g, const Result &r)
         if (id < 0 || id >= (int)g.edges().size())
             return false;
         auto e = g.edges()[id];
+        if ((partial && !seen[e.from]) || reach(tree, e.from)[e.to])
+            return false;
         tree.addEdge(e.from, e.to, e.weight);
         total += e.weight;
     }
-    if (total != r.total || reach(tree, 0) != IDs(g.size(), 1))
+    for (auto e : g.edges())
+        if ((!partial || seen[e.from]) && !reach(tree, e.from)[e.to])
+            return false;
+    if (total != r.total)
         return false;
     // No cheaper edge may replace a tree edge across its cut.
     for (auto e : tree.edges())
@@ -292,5 +305,51 @@ bool flow(const Graph &g, int s, int t, const Result &r)
         if (balance[i] != (i == s ? capacity : i == t ? -capacity : 0))
             return false;
     return true;
+}
+} // namespace Validator
+namespace Validator
+{
+bool mapAnswer(const Graph &g, int q, const IDs &a)
+{
+    if (g.size() < 4 || g.directed() || a.empty())
+        return false;
+    switch (q)
+    {
+    case 0:
+        return a.size() == 1 && valid(g, a[0]) && g.degree(a[0]) == 3;
+    case 1: {
+        IDs neighbors;
+        for (auto e : g.neighbors(1))
+            neighbors.push_back(e.to);
+        return same(a, neighbors);
+    }
+    case 2:
+        return a == IDs{int(g.matrix()[0][3] != 0)};
+    case 3:
+        return a == IDs{int(g.edges().size())};
+    default:
+        return false;
+    }
+}
+bool routeCost(const Graph &g, const IDs &path, long long cost)
+{
+    if (path.empty() || path.front() != 0 || path.back() != g.size() - 1)
+        return false;
+    long long sum = 0;
+    IDs used(g.size());
+    for (size_t i = 1; i < path.size(); i++)
+    {
+        int u = path[i - 1], v = path[i];
+        if (!valid(g, v) || used[u]++)
+            return false;
+        long long w = INF;
+        for (auto a : g.neighbors(u))
+            if (a.to == v)
+                w = min(w, (long long)g.edges()[a.id].weight);
+        if (w == INF)
+            return false;
+        sum += w;
+    }
+    return sum == cost;
 }
 } // namespace Validator

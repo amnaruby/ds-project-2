@@ -10,8 +10,8 @@ This folder contains only the Raylib GUI source files. The graph implementation,
 - `MainMenu.cpp` draws the title screen.
 - `CampaignScreen.cpp` draws the five-act, ten-mission campaign map.
 - `InstructionsScreen.cpp` draws the controls and visual guide.
-- `MissionScreen.cpp` draws mission controls and chooses BFS, DFS, or components for mission 2.
-- `MissionController.cpp` calls the other person's existing graph algorithms and validators for the GUI screens.
+- `MissionScreen.cpp` draws mission controls and presents player decisions and demo controls.
+- `MissionController.cpp` connects the gameplay session and campaign to screen navigation.
 - `GraphRenderer.cpp` draws and hit-tests graph vertices and streets.
 - `StatePanel.cpp` displays graph representations and algorithm state.
 - `ResultScreen.cpp` shows validation and reference outcomes.
@@ -24,9 +24,6 @@ The other person's `tests/AlgorithmTests.cpp` contains the console test runner's
 
 The GUI does not implement another graph structure or another copy of the algorithms. It calls the project's backend API and uses Raylib for drawing and input.
 
-## Controls
+## Controls and tests
 
-- Campaign: click the first available mission. Each successful result unlocks the next mission.
-- Mission: `Run` computes a complete trace, `Step` advances through recorded states, `Restart` reruns from the beginning, and `Check` validates and opens the result.
-- Mission graph: click a vertex or street to inspect it.
-- Result: replay the mission, return to the campaign, or return to the menu.
+See the parent README for interactive controls, scoring, storage and test commands. The normal executable uses GUI/main.cpp. Only GameSmoke=true substitutes the hidden test entry point. The interactive traversal follows BFS, DFS, groups and cycle in sequence. Demo tabs change only the trace being viewed.

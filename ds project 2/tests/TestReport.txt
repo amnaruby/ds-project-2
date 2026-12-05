@@ -36,4 +36,66 @@ same color neighbors | reject | PASS
 missing cut vertices | reject | PASS
 over capacity | reject | PASS
 broken conservation | reject | PASS
-37 checks, 0 failures
+Mission 1 before input | no automatic clear | PASS
+Mission 1 complete play | valid, 3 stars, extra input ignored | PASS
+Mission 2 before input | no automatic clear | PASS
+Mission 2 complete play | valid, 3 stars, extra input ignored | PASS
+Mission 3 before input | no automatic clear | PASS
+Mission 3 complete play | valid, 3 stars, extra input ignored | PASS
+Dijkstra route | 7 heat and cost, cap 13 | PASS
+Mission 4 before input | no automatic clear | PASS
+Mission 4 complete play | valid, 3 stars, extra input ignored | PASS
+negative toll | 8 heat, cost 6, original weight -3 | PASS
+Mission 5 before input | no automatic clear | PASS
+Mission 5 complete play | valid, 3 stars, extra input ignored | PASS
+Mission 6 before input | no automatic clear | PASS
+Mission 6 complete play | valid, 3 stars, extra input ignored | PASS
+Mission 7 before input | no automatic clear | PASS
+Mission 7 complete play | valid, 3 stars, extra input ignored | PASS
+Mission 8 before input | no automatic clear | PASS
+Mission 8 complete play | valid, 3 stars, extra input ignored | PASS
+Mission 9 before input | no automatic clear | PASS
+Mission 9 complete play | valid, 3 stars, extra input ignored | PASS
+Mission 10 before input | no automatic clear | PASS
+Mission 10 complete play | valid, 3 stars, extra input ignored | PASS
+wrong degree | retry same question | PASS
+one incorrect answer then correct | one star, no heat | PASS
+three non-route errors | retry without heat | PASS
+0-1-4 | heat exhausted at exactly 13 | PASS
+route cost 8 vs 7 | two stars | PASS
+125 percent boundary and invalid | 2, 1, 0 | PASS
+blocked task | no progress | PASS
+conflicting crews | reject | PASS
+false articulation point | reject | PASS
+jump directly to sink | reject | PASS
+restart | fresh attempt | PASS
+Hints at every decision 1 | three stages, free, legal suggestion | PASS
+Hints at every decision 2 | three stages, free, legal suggestion | PASS
+Hints at every decision 3 | three stages, free, legal suggestion | PASS
+Hints at every decision 4 | three stages, free, legal suggestion | PASS
+Hints at every decision 5 | three stages, free, legal suggestion | PASS
+Hints at every decision 6 | three stages, free, legal suggestion | PASS
+Hints at every decision 7 | three stages, free, legal suggestion | PASS
+Hints at every decision 8 | three stages, free, legal suggestion | PASS
+Hints at every decision 9 | three stages, free, legal suggestion | PASS
+Hints at every decision 10 | three stages, free, legal suggestion | PASS
+alternate BFS, DFS, separate group and reverse cycle | accept | PASS
+alternative shortest augmenting path first | flow equals cut | PASS
+Prim different starting vertex | minimum tree | PASS
+remove noncritical node | preview only | PASS
+wrong bottleneck | flow unchanged | PASS
+hint reset | no stale help | PASS
+disconnected forest and Prim component | both valid | PASS
+incomplete forest | reject | PASS
+loop and parallel streets | correct degrees and no bridge | PASS
+invalid edge ID | reject | PASS
+later BFS parent steals discovered child | reject | PASS
+missing file | new campaign | PASS
+fresh campaign object loads save | next unlocked | PASS
+replay with lower score | best retained | PASS
+malformed save | safe reset | PASS
+malformed save | safe reset | PASS
+malformed save | safe reset | PASS
+malformed save | safe reset | PASS
+malformed save | safe reset | PASS
+99 checks, 0 failures

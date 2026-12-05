@@ -71,6 +71,8 @@ Result bfs(const Graph &g, int s, bool trace)
     Run r(trace);
     r.start(g, s);
     deque<int> q{s};
+    if (trace)
+        r.queueStep(q, "Initial queue", s);
     while (!q.empty())
     {
         int u = q.front();
@@ -177,7 +179,11 @@ Result bellmanFord(const Graph &g, int s, bool trace)
                 return;
             auto next = r.distance[u] + e.weight;
             if (next >= r.distance[v])
+            {
+                if (trace)
+                    r.step("Keep", v, e.id);
                 return;
+            }
             if (pass == g.size())
             {
                 r.cycle = true;
@@ -236,9 +242,27 @@ Result kruskal(const Graph &g, bool trace)
     auto edges = g.edges();
     sort(edges.begin(), edges.end(),
          [](Edge a, Edge b) { return make_pair(a.weight, a.id) < make_pair(b.weight, b.id); });
+    if (trace)
+    {
+        for (auto e : edges)
+            r.frontier.push_back(e.id);
+        for (int i = 0; i < g.size(); i++)
+            r.component.push_back(i);
+        r.step("Sorted edges");
+    }
     for (auto e : edges)
     {
+        if (trace)
+            r.frontier.erase(r.frontier.begin());
         bool take = sets.join(e.from, e.to);
+        if (trace)
+        {
+            r.component.clear();
+            for (int i = 0; i < g.size(); ++i)
+                r.component.push_back(sets.root(i));
+            if (!take)
+                r.rejected.push_back(e.id);
+        }
         if (take)
         {
             r.selected.push_back(e.id);
@@ -294,6 +318,7 @@ Result kahn(const Graph &g, bool trace)
         if (!r.indegree[i])
             q.push_back(i);
     r.queueStep(q, "Ready", -1);
+
     while (!q.empty())
     {
         int u = q.front();

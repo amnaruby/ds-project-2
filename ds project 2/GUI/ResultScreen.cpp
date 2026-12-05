@@ -1,99 +1,62 @@
-#include "AppState.h"
 #include "../backend/ReferenceGraphs.h"
-
+#include "AppState.h"
+#include <cmath>
 namespace GUI
 {
 void DrawResult()
 {
     DrawHeader();
-    const char *resultHeading = "MISSION NEEDS ANOTHER RUN";
-    Color resultColor = Red;
-
-    if (passed)
+    Grid(40, 120, 1198, 602);
+    DrawRectangle(66, 164, 794, 489, Panel);
+    DrawRectangle(66, 164, 794, 5, passed ? Gold : Red);
+    DrawUIText(passed ? "ACCESS GRANTED" : "ACCESS DENIED", 97, 198, 18, passed ? Gold : Red);
+    DrawUIText(MissionNames[mission], 95, 232, 37, TextMain);
+    for (int i = 0; i < 3; i++)
     {
-        resultHeading = "MISSION CLEARED";
-        resultColor = Green;
-    }
-
-    DrawUIText(resultHeading, 70, 148, 30, resultColor);
-    DrawUIText(MissionNames[mission], 72, 198, 21, TextMain);
-
-    DrawPanel(70, 252, 800, 340, "VALIDATION");
-    const char *validationMessage = "The result did not pass validation.";
-
-    if (validated && passed)
-    {
-        validationMessage = "The result passed the backend correctness check.";
-
-        if (mistakes > 0)
+        int x = 124 + i * 63;
+        for (int j = 0; j < 5; j++)
         {
-            validationMessage = "Correct result, but a wrong choice lowered your star score.";
+            Vector2 a = {float(x), 323};
+            float t = (j * 72 - 90) * DEG2RAD;
+            DrawTriangle(a, {x + 10 * cosf(t + .63f), 323 + 10 * sinf(t + .63f)},
+                         {x + 24 * cosf(t), 323 + 24 * sinf(t)}, i < stars ? Gold : Blue);
+            DrawTriangle(a, {x + 24 * cosf(t), 323 + 24 * sinf(t)},
+                         {x + 10 * cosf(t - .63f), 323 + 10 * sinf(t - .63f)}, i < stars ? Gold : Blue);
         }
     }
-    else if (mission == 0 && selectedVertex != 1)
+    DrawUIText(TextFormat("%d / 3 stars     Errors %d     Hints %d", stars, game.mistakes, game.hints), 306, 309, 21,
+               TextMain);
+    const char *reason = game.failed() ? "The route reached the heat limit. Try a cheaper street."
+                         : !passed     ? "Check failed. Try another plan."
+                         : stars == 3  ? "Optimal solution with no mistakes."
+                         : stars == 2  ? "Within 125% of the cheapest route, with at most one error."
+                         : game.budget ? "Valid escape, outside the two-star requirements."
+                                       : "Mission cleared. Try a clean run for three stars.";
+    DrawWrapped(reason, 98, 371, 723, 21, TextMain);
+    if (game.budget)
+        DrawUIText(TextFormat("Cost %lld   /   Best %lld     Heat %d of %d", game.cost, game.demo.distance.back(),
+                              game.heat, game.budget),
+                   98, 427, 19, Gold);
+    if (!mission)
+        DrawUIText("4 / 4 correct    Lists show neighbours. Matrix cells mark direct links.", 98, 427, 18, Gold);
+    DrawUIText(passed ? "ONE VERIFIED SOLUTION" : "FIELD REPORT", 98, 484, 16, Blue);
+    DrawWrapped(passed ? referenceAnswer(mission + 1).c_str() : game.feedback.c_str(), 98, 518, 716, 19, TextMain);
+    if (saveError)
+        DrawUIText("Could not save. Progress is available only in this session.", 98, 599, 18, Red);
+    DrawPanel(910, 225, 300, 385, "NEXT MOVE");
+    if (passed && mission < 9 && Clicked(Button(942, 293, 230, 50, "Next mission", Gold)))
     {
-        validationMessage = "Select vertex 1 to inspect its degree and neighbours.";
+        PrepareMission(mission + 1);
+        return;
     }
-    else if (mission != 0 && result.states.empty())
+    if (Clicked(Button(942, 365, 230, 50, "Replay", PanelLight)))
     {
-        validationMessage = "Run the algorithm, then step through its states before checking.";
+        PrepareMission(mission);
+        return;
     }
-    else if (mission != 0 && stateIndex < (int)result.states.size() - 1)
-    {
-        validationMessage = "Use Step until the final state, then check your result.";
-    }
-
-    DrawUIText(validationMessage, 98, 300, 18, resultColor);
-
-    const char *starDisplay = "---";
-    if (passed)
-    {
-        starDisplay = "***";
-
-        if (mistakes == 1)
-        {
-            starDisplay = "**-";
-        }
-        else if (mistakes > 1)
-        {
-            starDisplay = "*--";
-        }
-    }
-    DrawUIText(starDisplay, 98, 352, 42, Gold);
-    DrawUIText("Reference outcome", 98, 426, 17, Gold);
-    DrawWrapped(referenceAnswer(mission + 1).c_str(), 98, 458, 730, 19, TextMain);
-    DrawWrapped("Return to the mission to inspect the full trace, or continue through the campaign.", 98, 530, 730, 16, TextMuted);
-
-    DrawPanel(910, 252, 300, 340, "NEXT MOVE");
-
-    const char *firstButtonLabel = "Replay mission";
-
-    if (passed && mission < 9)
-    {
-        firstButtonLabel = "Next mission";
-    }
-
-    if (Clicked(Button(944, 316, 228, 54, firstButtonLabel, Blue)))
-    {
-        if (passed && mission < 9)
-        {
-            PrepareMission(mission + 1);
-        }
-        else
-        {
-            PrepareMission(mission);
-        }
-    }
-
-    if (Clicked(Button(944, 392, 228, 54, "Campaign map", Gold)))
-    {
+    if (Clicked(Button(942, 437, 230, 50, "Campaign map", PanelLight)))
         page = 1;
-    }
-
-    if (Clicked(Button(944, 468, 228, 54, "Main menu", PanelLight)))
-    {
+    if (Clicked(Button(942, 509, 230, 50, "Main menu", PanelLight)))
         page = 0;
-    }
 }
-}
-
+} // namespace GUI

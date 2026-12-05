@@ -6,6 +6,7 @@ BFS V=6 directed=0 (source 0 where applicable, flow sink 5)
 3 1 to 2 weight 1 capacity 0
 4 4 to 5 weight 1 capacity 0
 Start v=0 e=-1 pass=0 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 -1 -1 -1 -1 -1 ] parentEdge=[-1 -1 -1 -1 -1 -1 ] distance=[0 INF INF INF INF INF ]
+Initial queue v=0 e=-1 pass=0 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 -1 -1 -1 -1 -1 ] parentEdge=[-1 -1 -1 -1 -1 -1 ] frontier=[0 ] distance=[0 INF INF INF INF INF ]
 Expand v=0 e=-1 pass=0 cycle=0 components=0 total=0 cut=0 delta=0 order=[0 ] parent=[-1 0 0 -1 -1 -1 ] parentEdge=[-1 0 2 -1 -1 -1 ] frontier=[1 2 ] distance=[0 1 1 INF INF INF ]
 Expand v=1 e=-1 pass=0 cycle=0 components=0 total=0 cut=0 delta=0 order=[0 1 ] parent=[-1 0 0 1 -1 -1 ] parentEdge=[-1 0 2 1 -1 -1 ] frontier=[2 3 ] distance=[0 1 1 2 INF INF ]
 Expand v=2 e=-1 pass=0 cycle=0 components=0 total=0 cut=0 delta=0 order=[0 1 2 ] parent=[-1 0 0 1 -1 -1 ] parentEdge=[-1 0 2 1 -1 -1 ] frontier=[3 ] distance=[0 1 1 2 INF INF ]
@@ -93,8 +94,15 @@ Relax v=1 e=0 pass=1 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 -1 
 Relax v=2 e=1 pass=1 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 0 -1 -1 ] parentEdge=[-1 0 1 -1 -1 ] distance=[0 4 5 INF INF ]
 Relax v=2 e=2 pass=1 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 -1 -1 ] parentEdge=[-1 0 2 -1 -1 ] distance=[0 4 1 INF INF ]
 Relax v=3 e=3 pass=1 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 -1 ] parentEdge=[-1 0 2 3 -1 ] distance=[0 4 1 4 INF ]
+Keep v=3 e=4 pass=1 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 -1 ] parentEdge=[-1 0 2 3 -1 ] distance=[0 4 1 4 INF ]
 Relax v=4 e=5 pass=1 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
 Pass complete v=-1 e=-1 pass=1 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Keep v=1 e=0 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Keep v=2 e=1 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Keep v=2 e=2 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Keep v=3 e=3 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Keep v=3 e=4 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Keep v=4 e=5 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
 Pass complete v=-1 e=-1 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
 Final Pass complete v=-1 e=-1 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
  route=[0 1 2 3 4 ]
@@ -108,15 +116,16 @@ Kruskal V=5 directed=0 (source 0 where applicable, flow sink 5)
 4 2 to 3 weight 5 capacity 0
 5 3 to 4 weight 6 capacity 0
 6 2 to 4 weight 8 capacity 0
-Accept v=-1 e=0 pass=0 cycle=0 components=0 total=1 cut=0 delta=0 selected=[0 ]
-Accept v=-1 e=2 pass=0 cycle=0 components=0 total=3 cut=0 delta=0 selected=[0 2 ]
-Reject cycle v=-1 e=1 pass=0 cycle=0 components=0 total=3 cut=0 delta=0 selected=[0 2 ]
-Accept v=-1 e=3 pass=0 cycle=0 components=0 total=7 cut=0 delta=0 selected=[0 2 3 ]
-Reject cycle v=-1 e=4 pass=0 cycle=0 components=0 total=7 cut=0 delta=0 selected=[0 2 3 ]
-Accept v=-1 e=5 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 selected=[0 2 3 5 ]
-Reject cycle v=-1 e=6 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 selected=[0 2 3 5 ]
-Tree v=-1 e=-1 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 selected=[0 2 3 5 ]
-Final Tree v=-1 e=-1 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 selected=[0 2 3 5 ]
+Sorted edges v=-1 e=-1 pass=0 cycle=0 components=0 total=0 cut=0 delta=0 frontier=[0 2 1 3 4 5 6 ] component=[0 1 2 3 4 ]
+Accept v=-1 e=0 pass=0 cycle=0 components=0 total=1 cut=0 delta=0 frontier=[2 1 3 4 5 6 ] component=[0 0 2 3 4 ] selected=[0 ]
+Accept v=-1 e=2 pass=0 cycle=0 components=0 total=3 cut=0 delta=0 frontier=[1 3 4 5 6 ] component=[0 0 0 3 4 ] selected=[0 2 ]
+Reject cycle v=-1 e=1 pass=0 cycle=0 components=0 total=3 cut=0 delta=0 frontier=[3 4 5 6 ] component=[0 0 0 3 4 ] selected=[0 2 ]
+Accept v=-1 e=3 pass=0 cycle=0 components=0 total=7 cut=0 delta=0 frontier=[4 5 6 ] component=[0 0 0 0 4 ] selected=[0 2 3 ]
+Reject cycle v=-1 e=4 pass=0 cycle=0 components=0 total=7 cut=0 delta=0 frontier=[5 6 ] component=[0 0 0 0 4 ] selected=[0 2 3 ]
+Accept v=-1 e=5 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 frontier=[6 ] component=[0 0 0 0 0 ] selected=[0 2 3 5 ]
+Reject cycle v=-1 e=6 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 component=[0 0 0 0 0 ] selected=[0 2 3 5 ]
+Tree v=-1 e=-1 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 component=[0 0 0 0 0 ] selected=[0 2 3 5 ]
+Final Tree v=-1 e=-1 pass=0 cycle=0 components=0 total=13 cut=0 delta=0 component=[0 0 0 0 0 ] selected=[0 2 3 5 ]
 
 Verified 1
 

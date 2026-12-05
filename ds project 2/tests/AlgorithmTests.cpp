@@ -169,9 +169,12 @@ int main()
     campaign();
     cases();
     validatorTests();
+    void gameplayTests();
+    gameplayTests();
     cout << checks << " checks, " << failures << " failures\n";
     report << checks << " checks, " << failures << " failures\n";
     if (!failures)
         benchmark();
     return failures ? 1 : 0;
 }
+

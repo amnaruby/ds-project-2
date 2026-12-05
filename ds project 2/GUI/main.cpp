@@ -10,6 +10,7 @@ int main()
     InitWindow(GUI::ScreenWidth, GUI::ScreenHeight, "Vault Heist: The Escape Network");
     cout << "Game window opened." << endl;
     SetExitKey(KEY_NULL);
+    GUI::campaign.load(Campaign::location());
     GUI::InitializeUI();
     SetTargetFPS(60);
     cout << "Game is running." << endl;
@@ -46,4 +47,3 @@ int main()
     CloseWindow();
     return 0;
 }
-

@@ -1,232 +1,165 @@
 #include "AppState.h"
+#include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <iostream>
-
 using namespace std;
-
 namespace GUI
 {
-namespace
+static bool has(const IDs &v, int x)
 {
-const float GraphScale = 1.05f;
-const float GraphLeft = 105.0f;
-const float GraphTop = 188.0f;
-
-float VertexX(int vertexId)
+    return find(v.begin(), v.end(), x) != v.end();
+}
+Vector2 node(int i)
 {
-    return GraphLeft + graph.vertices()[vertexId].x * GraphScale;
+    const float x[] = {127, 343, 343, 603, 603, 780}, y[] = {338, 220, 444, 220, 444, 338};
+    if (graph.size() == 5 && i > 0)
+        return {x[i] + 62, y[i]};
+    return {x[i], y[i]};
 }
-
-float VertexY(int vertexId)
+Vector2 badge(int id)
 {
-    return GraphTop + graph.vertices()[vertexId].y * GraphScale;
+    auto e = graph.edges()[id];
+    auto a = node(e.from), b = node(e.to);
+    float t = (a.y != b.y && a.x != b.x && e.from > 0 && e.to != 5) ? .30f : .5f;
+    return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
 }
-
-bool HasID(const IDs &ids, int id)
-{
-    for (int i = 0; i < (int)ids.size(); ++i)
-    {
-        if (ids[i] == id)
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-float SegmentDistanceSquared(float px, float py, float ax, float ay, float bx, float by)
-{
-    const float dx = bx - ax;
-    const float dy = by - ay;
-    const float length = dx * dx + dy * dy;
-    float amount = 0;
-
-    if (length > 0)
-    {
-        amount = ((px - ax) * dx + (py - ay) * dy) / length;
-    }
-
-    if (amount < 0)
-    {
-        amount = 0;
-    }
-
-    if (amount > 1)
-    {
-        amount = 1;
-    }
-
-    const float offsetX = px - (ax + amount * dx);
-    const float offsetY = py - (ay + amount * dy);
-    return offsetX * offsetX + offsetY * offsetY;
-}
-}
-
-void DrawGraph(const AlgorithmState *state)
-{
-    for (const Edge &edge : graph.edges())
-    {
-        const float startX = VertexX(edge.from);
-        const float startY = VertexY(edge.from);
-        const float endX = VertexX(edge.to);
-        const float endY = VertexY(edge.to);
-        const bool current = state && state->edge == edge.id;
-        const bool accepted = state && HasID(state->selected, edge.id);
-        const bool selected = selectedEdge == edge.id;
-        Color edgeColor = {99, 115, 130, 255};
-
-        if (current || selected)
-        {
-            edgeColor = Gold;
-        }
-
-        if (accepted)
-        {
-            edgeColor = Green;
-        }
-
-        DrawLine((int)startX, (int)startY, (int)endX, (int)endY, edgeColor);
-
-        if (current || accepted || selected)
-        {
-            const float dx = endX - startX;
-            const float dy = endY - startY;
-            const float length = sqrt(dx * dx + dy * dy);
-
-            if (length > 0)
-            {
-                const int offsetX = (int)(-dy / length * 2);
-                const int offsetY = (int)(dx / length * 2);
-                DrawLine((int)startX + offsetX, (int)startY + offsetY,
-                         (int)endX + offsetX, (int)endY + offsetY, edgeColor);
-                DrawLine((int)startX - offsetX, (int)startY - offsetY,
-                         (int)endX - offsetX, (int)endY - offsetY, edgeColor);
-            }
-        }
-
-        if (edge.directed)
-        {
-            const float dx = endX - startX;
-            const float dy = endY - startY;
-            const float length = sqrt(dx * dx + dy * dy);
-
-            if (length > 0)
-            {
-                const float unitX = dx / length;
-                const float unitY = dy / length;
-                const float middleX = (startX + endX) * 0.5f;
-                const float middleY = (startY + endY) * 0.5f;
-
-                DrawLine((int)middleX, (int)middleY,
-                         (int)(middleX - unitX * 13 - unitY * 6),
-                         (int)(middleY - unitY * 13 + unitX * 6), edgeColor);
-                DrawLine((int)middleX, (int)middleY,
-                         (int)(middleX - unitX * 13 + unitY * 6),
-                         (int)(middleY - unitY * 13 - unitX * 6), edgeColor);
-            }
-        }
-
-        char label[32];
-
-        if (mission == 9)
-        {
-            snprintf(label, sizeof(label), "%d", edge.capacity);
-        }
-        else
-        {
-            snprintf(label, sizeof(label), "%d", edge.weight);
-        }
-
-        const int middleX = (int)((startX + endX) * 0.5f);
-        const int middleY = (int)((startY + endY) * 0.5f);
-        DrawRectangle(middleX - 14, middleY - 11, 28, 20, Background);
-        DrawUIText(label, middleX - 12, middleY - 9, 16, TextMain);
-    }
-
-    for (const Vertex &vertex : graph.vertices())
-    {
-        const float x = VertexX(vertex.id);
-        const float y = VertexY(vertex.id);
-        const bool current = state && state->vertex == vertex.id;
-        const bool selected = selectedVertex == vertex.id;
-        const bool accepted = state && HasID(state->points, vertex.id);
-        Color fill = PanelLight;
-
-        if (selected)
-        {
-            fill = Blue;
-        }
-
-        if (current)
-        {
-            fill = Gold;
-        }
-
-        if (accepted)
-        {
-            fill = Green;
-        }
-
-        DrawCircle((int)x, (int)y, 27, fill);
-        Color outline = TextMuted;
-
-        if (accepted || current || selected)
-        {
-            outline = TextMain;
-        }
-
-        DrawCircleLines((int)x, (int)y, 28, outline);
-
-        const char *label = vertex.label.c_str();
-        const int labelWidth = (int)MeasureUIText(label, 17);
-        DrawUIText(label, (int)x - labelWidth / 2, (int)y - 8, 17, TextMain);
-    }
-}
-
 void SelectGraphItem()
 {
-    if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+    selectedEdge = selectedVertex = -1;
+    for (auto v : graph.vertices())
     {
-        return;
-    }
-
-    const float mouseX = (float)GetMouseX();
-    const float mouseY = (float)GetMouseY();
-
-    for (const Vertex &vertex : graph.vertices())
-    {
-        const float dx = mouseX - VertexX(vertex.id);
-        const float dy = mouseY - VertexY(vertex.id);
-
-        if (dx * dx + dy * dy <= 31 * 31)
+        auto p = node(v.id);
+        if (Clicked({p.x - 36, p.y - 36, 72, 72}))
         {
-            if (mission == 0 && vertex.id != 1)
-            {
-                ++mistakes;
-            }
-
-            selectedVertex = vertex.id;
-            selectedEdge = -1;
+            selectedVertex = v.id;
             return;
         }
     }
-
-    for (const Edge &edge : graph.edges())
+    for (auto e : graph.edges())
     {
-        const float distance = SegmentDistanceSquared(
-            mouseX, mouseY,
-            VertexX(edge.from), VertexY(edge.from),
-            VertexX(edge.to), VertexY(edge.to));
-
-        if (distance <= 12 * 12)
+        auto p = badge(e.id);
+        if (Clicked({p.x - 34, p.y - 21, 68, 42}))
         {
-            selectedEdge = edge.id;
-            selectedVertex = -1;
+            selectedEdge = e.id;
             return;
         }
     }
 }
+void DrawGraph(const AlgorithmState *s)
+{
+    bool play = !showingDemo && !game.done();
+    auto type = play ? game.next().input : Input::Choice;
+    int reveal = play && game.help == 3 ? game.suggestion() : -1;
+    for (auto e : graph.edges())
+    {
+        auto a = node(e.from), b = node(e.to), p = badge(e.id);
+        float dx = b.x - a.x, dy = b.y - a.y, len = hypotf(dx, dy);
+        dx /= len;
+        dy /= len;
+        bool used = has(s->selected, e.id) || has(s->bridges, e.id);
+        for (size_t j = 1; j < s->path.size(); j++)
+            if ((s->path[j - 1] == e.from && s->path[j] == e.to) || (s->path[j - 1] == e.to && s->path[j] == e.from))
+                used = true;
+        bool active = (mission == 5 && play && has(game.available, e.id)) ||
+                      (e.id == s->edge && (!play || mission != 5)) || (type == Input::Edge && reveal == e.id);
+        bool off = play && (game.removed == e.from || game.removed == e.to || game.road == e.id);
+        bool conflict = play && mission == 7 && game.wrong &&
+                        ((game.next().item == e.from && s->color[e.to] == game.bad) ||
+                         (game.next().item == e.to && s->color[e.from] == game.bad));
+        Color c = off || conflict ? Red : active ? Gold : used ? Teal : Blue;
+        if (off || conflict)
+        {
+            for (int k = 0; k < len; k += 20)
+                DrawLineEx({a.x + k * dx, a.y + k * dy}, {a.x + (k + 9) * dx, a.y + (k + 9) * dy}, 2, c);
+        }
+        else
+            DrawLineEx(a, b, used || active ? 6.f : 3.f, c);
+        if (mission == 9 && used && play && !showingDemo)
+        {
+            float t = fmodf(float(GetTime()) * .55f + .15f * e.id, 1.f);
+            DrawCircleV({a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}, 6, Gold);
+        }
+        if (e.directed)
+        {
+            Vector2 tip{b.x - dx * 43, b.y - dy * 43};
+            for (int sign : {-1, 1})
+                DrawLineEx(tip, {tip.x - 14 * dx + sign * 8 * dy, tip.y - 14 * dy - sign * 8 * dx}, 4, c);
+        }
+        if ((mission >= 2 && mission <= 5) || mission >= 8 || details || showingDemo)
+        {
+            string t = "E" + to_string(e.id);
+            if (mission >= 2 && mission <= 5)
+                t += " / " + to_string(e.weight);
+            if (mission == 9)
+                t = to_string(s->flow.empty() ? 0 : s->flow[e.id]) + " / " + to_string(e.capacity);
+            if (off)
+                t = "E" + to_string(e.id) + " off";
+            if (active && type == Input::Edge)
+                t = ">" + t;
+            if (play && type == Input::Edge && game.bad == e.id)
+                c = Red;
+            if (type == Input::Edge && CheckCollisionPointRec(GetMousePosition(), {p.x - 33, p.y - 15, 66, 30}))
+                c = TextMain;
+            Rectangle box{p.x - 33, p.y - 15, 66, 30};
+            DrawRectangleRounded(box, .32f, 6, Background);
+            DrawRectangleRoundedLinesEx(box, .32f, 6, active ? 3.f : 1.f, c);
+            DrawUIText(t.c_str(), int(p.x - MeasureUIText(t.c_str(), 16) / 2), int(p.y - 10), 16, TextMain);
+        }
+    }
+    for (auto v : graph.vertices())
+    {
+        int i = v.id;
+        auto p = node(i);
+        int x = int(p.x), y = int(p.y);
+        bool ready = play && ((mission == 1 && has(game.available, i)) || (mission == 6 && has(s->frontier, i)));
+        bool current =
+            (s->vertex == i && type != Input::Group) || (play && type == Input::Group && game.next().item == i);
+        bool wrong =
+            play && game.wrong && game.bad == i && type != Input::Group && type != Input::Choice && type != Input::Edge;
+        bool seen = has(s->order, i) || has(s->points, i) || has(s->path, i);
+        bool lit = play && type != Input::Group && type != Input::Choice && type != Input::Edge && reveal == i;
+        Color rim = wrong || (play && game.removed == i) ? Red
+                    : lit || current                     ? Gold
+                    : ready                              ? Blue
+                    : seen                               ? Teal
+                                                         : TextMuted;
+        DrawCircle(x, y, 38, Background);
+        DrawCircle(x, y, 32, lit ? Gold : PanelLight);
+        DrawRing(p, 31, ready || current || lit ? 35.f : 33.f, 0, 360, 64, rim);
+        if (ready || lit || CheckCollisionPointCircle(GetMousePosition(), p, 35))
+            DrawRing(p, 38, 40, 0, 360, 64, lit ? Gold : Blue);
+        DrawUIText(TextFormat("%d", i), x - 8, y - 17, 28, lit ? Background : TextMain);
+        string tag = wrong                         ? "RETRY"
+                     : (play && game.removed == i) ? "OFF"
+                     : lit                         ? "NEXT"
+                     : ready                       ? "OPEN"
+                     : current                     ? "HERE"
+                     : seen                        ? "VISITED"
+                                                   : "";
+        if (!s->color.empty() && s->color[i] >= 0)
+            tag = s->color[i] ? "TEAM B" : "TEAM A";
+        if ((mission == 2 || mission == 3) && !s->distance.empty())
+            tag = s->distance[i] == INF ? "?" : "Cost " + to_string(s->distance[i]);
+        if (!s->component.empty() && (mission == 4 || mission == 1 && game.phase == 3))
+            tag = "Group " + to_string(s->component[i] + 1);
+        if (mission == 8 && play && !game.groups.empty() && game.removed != i)
+            tag = "Group " + to_string(game.groups[i] + 1);
+        if (mission == 3 && play && game.cursor == 1 && game.decisions[0].after.distance[i] != INF &&
+            i == graph.edges()[game.decisions[0].item].to)
+            tag = to_string(game.prior[i]) + " to " + to_string(s->distance[i]);
+        if (wrong)
+            tag = "RETRY";
+        if (lit)
+            tag = "NEXT";
+        if (!tag.empty())
+        {
+            int w = int(MeasureUIText(tag.c_str(), 17));
+            int top = (i == 1 || i == 3) ? y - 62 : y + 42;
+            DrawRectangle(x - w / 2 - 4, top - 1, w + 8, 23, Panel);
+            DrawUIText(tag.c_str(), x - w / 2, top, 17, rim);
+        }
+        if (i == 0 || i == graph.size() - 1 && mission != 0 && mission != 4 && mission != 5 && mission != 6)
+            DrawUIText(i ? "AIRFIELD" : "VAULT", i && graph.size() == 5 ? x + 44 : x - 31,
+                       i && graph.size() == 5 ? y - 9 : y - 62, 15, TextMuted);
+    }
 }
-
+} // namespace GUI

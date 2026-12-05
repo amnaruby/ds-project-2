@@ -1,39 +1,32 @@
 #include "AppState.h"
-
 namespace GUI
 {
 void DrawInstructions()
 {
     DrawHeader();
-    DrawUIText("HOW TO PLAY", 54, 132, 28, TextMain);
-
-    DrawPanel(54, 184, 700, 440, "MISSION CONTROLS");
-    DrawWrapped("Run computes the mission algorithm. Step reveals one recorded event. Restart resets the mission. Check validates the completed algorithm and opens the result screen.", 82, 230, 640, 20, TextMain);
-    DrawWrapped("Click vertices and streets on the graph to inspect IDs, degree, neighbours, weights and capacities. Gold marks the current event; green marks accepted output.", 82, 330, 640, 20, TextMain);
-    DrawWrapped("For route missions, travel cost and gameplay heat are separate. Bellman-Ford edge weights stay unchanged.", 82, 430, 640, 20, TextMain);
-    DrawWrapped("The state panel shows the algorithm trace, including its frontier, order, distances, selected edges or flow.", 82, 520, 640, 20, TextMain);
-
-    DrawPanel(790, 184, 430, 440, "VISUAL KEY");
-    DrawCircle(835, 252, 12, Color{99, 115, 130, 255});
-    DrawUIText("Unvisited", 860, 243, 18, TextMain);
-    DrawCircle(835, 310, 12, Gold);
-    DrawUIText("Current step", 860, 301, 18, TextMain);
-    DrawCircle(835, 368, 12, Blue);
-    DrawUIText("Selected by you", 860, 359, 18, TextMain);
-    DrawCircle(835, 426, 12, Green);
-    DrawUIText("Accepted result", 860, 417, 18, TextMain);
-    DrawCircle(835, 484, 12, Red);
-    DrawUIText("Invalid choice", 860, 475, 18, TextMain);
-
-    if (Clicked(Button(54, 650, 180, 48, "Back", Panel)))
+    DrawUIText("Field manual", 48, 133, 36, TextMain);
+    const char *names[] = {"Read the map", "Choose your move",     "Ask for backup",
+                           "Manage heat",  "Watch a practice run", "Clear the zone"};
+    const char *text[] = {
+        "Circles are districts. Lines are streets. An arrow means you can only travel one way.",
+        "Follow the prompt below the map. Click a circle, street label or answer. A double ring marks an open choice.",
+        "Hints are free. Ask for the rule, narrow the search, then highlight a move. You still make the choice.",
+        "Only travel raises heat. Reach the limit and the route fails. Toll Trap charges two per street, even on "
+        "rebates.",
+        "Practice shows the algorithm. Step walks through events. Resume returns to your attempt. Details opens the "
+        "full tables.",
+        "Press Check when ready. A clean optimal run earns three stars. Only routes can earn two. Errors never cost "
+        "saved stars."};
+    for (int i = 0; i < 6; i++)
     {
+        int x = 48 + 604 * (i % 2), y = 200 + 144 * (i / 2);
+        DrawRectangle(x, y, 578, 130, Panel);
+        DrawUIText(TextFormat("0%d    %s", i + 1, names[i]), x + 20, y + 13, 22, Gold);
+        DrawWrapped(text[i], x + 20, y + 47, 535, 18, TextMain);
+    }
+    if (Clicked(Button(48, 650, 180, 50, "Back", PanelLight)))
         page = 0;
-    }
-
-    if (Clicked(Button(260, 650, 230, 48, "Open campaign", Gold)))
-    {
+    if (Clicked(Button(941, 650, 289, 50, "Open campaign", Gold)))
         page = 1;
-    }
 }
-}
-
+} // namespace GUI
