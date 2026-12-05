@@ -52,6 +52,7 @@ namespace GUI
 	void DrawMenuArrow2(int centerX, int centerY);
 	bool DrawMenuBackground();
 	bool DrawCampaignBackground();
+	bool DrawInstructionsBackground();
 	float MeasureUIText(const char* text, float fontSize);
 	float MeasureUIHeight(const char* text, float fontSize);
 	void DrawWrapped(const char* text, int x, int y, int width, int fontSize, Color color);

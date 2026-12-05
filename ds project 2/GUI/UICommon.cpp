@@ -25,6 +25,8 @@ namespace GUI
     bool menuBackgroundLoaded = false;
     Texture2D campaignBackground = {};
     bool campaignBackgroundLoaded = false;
+    Texture2D instructionsBackground = {};
+    bool instructionsBackgroundLoaded = false;
 
     Graph graph;
 
@@ -124,6 +126,31 @@ namespace GUI
         if (!campaignBackgroundLoaded)
             cout << "Campaign background NOT loaded. AppDir: " << appDir << endl;
 
+        string instructionsPaths[] = {
+            "data/instructions.png",
+            appDir + "../../data/instructions.png",
+            "data/instructions.jpg",
+            appDir + "../../data/instructions.jpg"
+        };
+
+        for (const string& p : instructionsPaths)
+        {
+            if (FileExists(p.c_str()))
+            {
+                instructionsBackground = LoadTexture(p.c_str());
+                instructionsBackgroundLoaded = instructionsBackground.id != 0;
+                if (instructionsBackgroundLoaded)
+                {
+                    SetTextureFilter(instructionsBackground, TEXTURE_FILTER_BILINEAR);
+                    cout << "Instructions background loaded: " << p << endl;
+                    break;
+                }
+            }
+        }
+
+        if (!instructionsBackgroundLoaded)
+            cout << "Instructions background NOT loaded. AppDir: " << appDir << endl;
+
         string arrowPaths[] = {
             "data/arrow.png",
             appDir + "../../data/arrow.png"
@@ -208,6 +235,12 @@ namespace GUI
             UnloadTexture(campaignBackground);
             campaignBackgroundLoaded = false;
         }
+
+        if (instructionsBackgroundLoaded)
+        {
+            UnloadTexture(instructionsBackground);
+            instructionsBackgroundLoaded = false;
+        }
     }
 
     void DrawUIText(const char* text, int x, int y, int fontSize, Color color)
@@ -258,6 +291,30 @@ namespace GUI
         }
     }
 
+    static void DrawCoverTexture(Texture2D tex)
+    {
+        float targetAspect = (float)ScreenWidth / (float)ScreenHeight;
+        float texAspect = (float)tex.width / (float)tex.height;
+
+        Rectangle source = { 0.0f, 0.0f, (float)tex.width, (float)tex.height };
+
+        if (texAspect > targetAspect)
+        {
+            float croppedW = tex.height * targetAspect;
+            source.x = (tex.width - croppedW) * 0.5f;
+            source.width = croppedW;
+        }
+        else if (texAspect < targetAspect)
+        {
+            float croppedH = tex.width / targetAspect;
+            source.y = (tex.height - croppedH) * 0.5f;
+            source.height = croppedH;
+        }
+
+        Rectangle dest = { 0.0f, 0.0f, (float)ScreenWidth, (float)ScreenHeight };
+        DrawTexturePro(tex, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+    }
+
     bool DrawMenuBackground()
     {
         if (!menuBackgroundLoaded)
@@ -265,9 +322,7 @@ namespace GUI
             return false;
         }
 
-        Rectangle source = { 0.0f, 0.0f, (float)menuBackground.width, (float)menuBackground.height };
-        Rectangle dest = { 0.0f, 0.0f, (float)ScreenWidth, (float)ScreenHeight };
-        DrawTexturePro(menuBackground, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+        DrawCoverTexture(menuBackground);
         return true;
     }
 
@@ -278,9 +333,18 @@ namespace GUI
             return false;
         }
 
-        Rectangle source = { 0.0f, 0.0f, (float)campaignBackground.width, (float)campaignBackground.height };
-        Rectangle dest = { 0.0f, 0.0f, (float)ScreenWidth, (float)ScreenHeight };
-        DrawTexturePro(campaignBackground, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+        DrawCoverTexture(campaignBackground);
+        return true;
+    }
+
+    bool DrawInstructionsBackground()
+    {
+        if (!instructionsBackgroundLoaded)
+        {
+            return false;
+        }
+
+        DrawCoverTexture(instructionsBackground);
         return true;
     }
 
@@ -409,6 +473,8 @@ namespace GUI
             page = 0;
         }
     }
+
+    
 
     void DrawWrapped(const char* text, int x, int y, int width, int fontSize, Color color)
     {
