@@ -89,4 +89,10 @@ namespace GUI
 	Vector2 badge(int id);
 	void Grid(int x, int y, int w, int h);
 	void Vault(int x, int y, int r);
+}namespace GUI {
+extern bool briefing;
+extern double actionTime;
+extern AlgorithmState beforeAction;
+extern int chosen;
+extern const char* taskNames[5];
 }

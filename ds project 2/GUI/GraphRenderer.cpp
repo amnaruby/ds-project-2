@@ -46,6 +46,9 @@ void SelectGraphItem()
 }
 void DrawGraph(const AlgorithmState *s)
 {
+    // Transitions use the previous snapshot only for drawing. Input remains live.
+    float progress = clamp(float(GetTime() - actionTime) / .85f, 0.f, 1.f);
+    float ease = 1 - (1 - progress) * (1 - progress);
     bool play = !showingDemo && !game.done();
     auto type = play ? game.next().input : Input::Choice;
     int reveal = play && game.help == 3 ? game.suggestion() : -1;
@@ -73,10 +76,40 @@ void DrawGraph(const AlgorithmState *s)
         }
         else
             DrawLineEx(a, b, used || active ? 6.f : 3.f, c);
-        if (mission == 9 && used && play && !showingDemo)
+        if (progress < 1)
         {
-            float t = fmodf(float(GetTime()) * .55f + .15f * e.id, 1.f);
-            DrawCircleV({a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}, 6, Gold);
+            bool connected = has(s->selected, e.id) && !has(beforeAction.selected, e.id);
+            bool scanned =
+                mission == 1 && has(s->frontier, e.to) && !has(beforeAction.frontier, e.to) && e.from == chosen;
+            bool scanBack =
+                mission == 1 && has(s->frontier, e.from) && !has(beforeAction.frontier, e.from) && e.to == chosen;
+            bool price = (mission == 2 || mission == 3) && !s->parentEdge.empty() && s->parentEdge[e.to] == e.id &&
+                         beforeAction.distance.size() == s->distance.size() &&
+                         s->distance[e.to] != beforeAction.distance[e.to];
+            bool returning = mission == 1 && game.phase == 1 &&
+                             ((chosen == e.from && s->vertex == e.to) || (chosen == e.to && s->vertex == e.from));
+            bool shipped = mission == 9 && s->flow.size() == graph.edges().size() &&
+                           beforeAction.flow.size() == s->flow.size() && s->flow[e.id] != beforeAction.flow[e.id];
+            if (connected || scanned || scanBack || price || returning || shipped)
+            {
+                bool reverse = scanBack || (returning && chosen == e.to) ||
+                               (shipped && s->flow[e.id] < beforeAction.flow[e.id]) ||
+                               (mission == 5 && s->vertex == e.from);
+                Vector2 start = reverse ? b : a, end = reverse ? a : b;
+                float t = ease;
+                if (shipped && !showingDemo && !game.shipments.empty())
+                {
+                    auto &route = game.shipments.back();
+                    for (size_t i = 1; i < route.size(); i++)
+                        if (route[i - 1] == (reverse ? e.to : e.from) && route[i] == (reverse ? e.from : e.to))
+                            t = clamp(progress * float(route.size() - 1) - float(i - 1), 0.f, 1.f);
+                }
+                Vector2 tip{start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t};
+                DrawLineEx(start, tip, 6, Fade(Gold, 1.f - progress * .65f));
+                DrawCircleV(tip, 8, Gold);
+            }
+            if (off)
+                DrawLineEx(a, b, 5, Fade(Red, 1 - ease));
         }
         if (e.directed)
         {
@@ -113,15 +146,23 @@ void DrawGraph(const AlgorithmState *s)
         bool ready = play && ((mission == 1 && has(game.available, i)) || (mission == 6 && has(s->frontier, i)));
         bool current =
             (s->vertex == i && type != Input::Group) || (play && type == Input::Group && game.next().item == i);
-        bool wrong =
-            play && game.wrong && game.bad == i && type != Input::Group && type != Input::Choice && type != Input::Edge;
+        bool wrong = play && game.wrong && game.bad == i && type != Input::Group && type != Input::Choice &&
+                     type != Input::Dispatch && type != Input::Edge;
         bool seen = has(s->order, i) || has(s->points, i) || has(s->path, i);
-        bool lit = play && type != Input::Group && type != Input::Choice && type != Input::Edge && reveal == i;
+        bool lit = play && type != Input::Group && type != Input::Choice && type != Input::Dispatch &&
+                   type != Input::Edge && reveal == i;
         Color rim = wrong || (play && game.removed == i) ? Red
                     : lit || current                     ? Gold
                     : ready                              ? Blue
                     : seen                               ? Teal
                                                          : TextMuted;
+        bool priceChange = !s->distance.empty() && beforeAction.distance.size() == s->distance.size() &&
+                           s->distance[i] != beforeAction.distance[i];
+        bool assigned =
+            !s->color.empty() && beforeAction.color.size() == s->color.size() && beforeAction.color[i] != s->color[i];
+        if (progress < 1 &&
+            (priceChange || assigned || current || ready && !has(beforeAction.frontier, i) || game.removed == i))
+            DrawRing(p, 39 + ease * 19, 43 + ease * 19, 0, 360, 60, Fade(game.removed == i ? Red : Gold, 1 - progress));
         DrawCircle(x, y, 38, Background);
         DrawCircle(x, y, 32, lit ? Gold : PanelLight);
         DrawRing(p, 31, ready || current || lit ? 35.f : 33.f, 0, 360, 64, rim);
@@ -146,6 +187,13 @@ void DrawGraph(const AlgorithmState *s)
         if (mission == 3 && play && game.cursor == 1 && game.decisions[0].after.distance[i] != INF &&
             i == graph.edges()[game.decisions[0].item].to)
             tag = to_string(game.prior[i]) + " to " + to_string(s->distance[i]);
+        if (mission == 6)
+            tag = string(taskNames[i]) + (ready ? "  /  OPEN" : seen ? "  /  DONE" : "  /  WAIT");
+        if (mission == 9 && play && has(s->path, i))
+            tag = i == s->path.back() ? "HERE" : "ROUTE";
+        if (priceChange && progress < .65f && (mission == 2 || mission == 3))
+            tag = (beforeAction.distance[i] == INF ? string("?") : to_string(beforeAction.distance[i])) + " to " +
+                  to_string(s->distance[i]);
         if (wrong)
             tag = "RETRY";
         if (lit)
@@ -157,7 +205,8 @@ void DrawGraph(const AlgorithmState *s)
             DrawRectangle(x - w / 2 - 4, top - 1, w + 8, 23, Panel);
             DrawUIText(tag.c_str(), x - w / 2, top, 17, rim);
         }
-        if (i == 0 || i == graph.size() - 1 && mission != 0 && mission != 4 && mission != 5 && mission != 6)
+        if (mission != 6 &&
+            (i == 0 || i == graph.size() - 1 && mission != 0 && mission != 4 && mission != 5 && mission != 6))
             DrawUIText(i ? "AIRFIELD" : "VAULT", i && graph.size() == 5 ? x + 44 : x - 31,
                        i && graph.size() == 5 ? y - 9 : y - 62, 15, TextMuted);
     }

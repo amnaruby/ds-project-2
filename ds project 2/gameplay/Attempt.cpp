@@ -283,7 +283,10 @@ void Attempt::search()
             g.addEdge(e.to, e.from);
     }
     auto b = bfs(g, 0, false);
-    paths.clear();
+    Graph reverseGraph(graph.size(), true);
+    for (auto e : g.edges())
+        reverseGraph.addEdge(e.to, e.from);
+    hops = bfs(reverseGraph, sink, false).distance;
     walk.clear();
     view = player;
     view.event = "Residual search";
@@ -300,32 +303,54 @@ void Attempt::search()
             player);
         return;
     }
-    vector<IDs> queue = {{0}};
-    vector<string> labels;
-    for (size_t i = 0; i < queue.size(); i++)
+    add("Start a shipment. Click the Vault at 0.",
+        "The supplies always leave district 0. Follow arrows with room left.", numbers(graph.size()), 0, view,
+        Input::Vertex);
+    updateWalk();
+}
+// A move on any shortest residual path reduces the remaining BFS distance by one.
+void Attempt::updateWalk()
+{
+    view = player;
+    view.event = "Plan shipment";
+    view.path = walk;
+    available.clear();
+    auto &d = decisions[cursor];
+    if (walk.empty())
     {
-        auto p = queue[i];
-        int u = p.back();
-        if (u == sink)
-        {
-            paths.push_back(p);
-            string t;
-            for (int v : p)
-                t += (t.empty() ? "" : " - ") + to_string(v);
-            labels.push_back(t);
-            continue;
-        }
-        for (auto arc : g.neighbors(u))
-            if (b.distance[arc.to] == b.distance[u] + 1)
-            {
-                auto q = p;
-                q.push_back(arc.to);
-                queue.push_back(q);
-            }
+        available = {0};
+        d.prompt = "Click the Vault at 0 to start a shipment.";
+        return;
     }
-    view.path = paths.front();
-    add("Pick a shortest open supply route.",
-        "Choose any route shown. Every street must have room for another shipment.", labels, 0, view);
+    int u = walk.back();
+    view.vertex = u;
+    d.prompt = "From " + to_string(u) + ", tap the next district. " + to_string(hops[u]) +
+               (hops[u] == 1 ? " street left to reach 5." : " streets left to reach 5.");
+    d.hint = "Follow a street with room left. Take the fewest streets to 5. A reverse move can redirect sent units.";
+    for (int v = 0; v < graph.size(); v++)
+    {
+        int id = -1;
+        if (hops[v] == hops[u] - 1 && residual(u, v, id) > 0)
+            available.push_back(v);
+    }
+}
+bool Attempt::undoHop()
+{
+    if (level != 9 || failed() || done() || walk.empty())
+        return false;
+    while (next().input != Input::Vertex)
+    {
+        decisions.pop_back();
+        --cursor;
+    }
+    walk.pop_back();
+    updateWalk();
+    help = retries = 0;
+    bad = -1;
+    wrong = false;
+    guidance.clear();
+    feedback = "Last stop removed. Nothing has shipped yet.";
+    return true;
 }
 bool Attempt::submit(int x)
 {
@@ -345,9 +370,34 @@ bool Attempt::submit(int x)
     };
     if (level == 9)
     {
-        if (!paths.empty() && walk.empty())
+        if (d.input == Input::Vertex)
         {
-            walk = paths.at(x);
+            if (!has(available, x))
+            {
+                if (walk.empty())
+                    return reject("Start at the Vault, district 0.");
+                int id = -1;
+                if (has(walk, x))
+                    return reject("That would revisit a district. Use Undo to change your route.");
+                if (!residual(walk.back(), x, id))
+                    return reject("No space in that direction. Check the arrows and remaining capacity.");
+                return reject("That detour adds extra streets. Find a shorter way to 5.");
+            }
+            walk.push_back(x);
+            if (x != graph.size() - 1)
+            {
+                updateWalk();
+                feedback = "Route started. The labels show used units / total capacity.";
+                if (walk.size() > 1)
+                    feedback = "District " + to_string(x) + " added. Keep the route as short as possible.";
+                wrong = false;
+                help = retries = 0;
+                bad = -1;
+                guidance.clear();
+                return true;
+            }
+            available.clear();
+            view.vertex = x;
             view.path = walk;
             view.bottleneck = INF;
             int id = -1;
@@ -376,16 +426,27 @@ bool Attempt::submit(int x)
             if (!ok)
                 return reject(d.hint);
             cursor++;
-            if (!walk.empty())
+            if (!walk.empty() && d.input != Input::Dispatch)
             {
+                feedback = "Correct. The tightest street has room for " + to_string(view.bottleneck) + " units.";
+                add("Ready to dispatch this shipment?",
+                    "Send the load to reserve capacity on every street in your route.",
+                    {"Send " + to_string(view.bottleneck) + (view.bottleneck == 1 ? " unit" : " units")}, 0, view,
+                    Input::Dispatch);
+            }
+            else if (!walk.empty())
+            {
+                int load = (int)view.bottleneck;
+                shipments.push_back(walk);
+                loads.push_back(load);
                 for (size_t i = 1; i < walk.size(); i++)
                 {
                     int id = -1;
                     residual(walk[i - 1], walk[i], id);
-                    player.flow[id] += graph.edges()[id].from == walk[i - 1] ? x + 1 : -(x + 1);
+                    player.flow[id] += graph.edges()[id].from == walk[i - 1] ? load : -load;
                 }
-                player.total += x + 1;
-                feedback = to_string(x + 1) + " delivered. Reverse capacity lets you redirect earlier shipments.";
+                player.total += load;
+                feedback = to_string(load) + " delivered. Reverse capacity lets you redirect earlier shipments.";
                 search();
             }
             else
@@ -749,6 +810,8 @@ int Attempt::suggestion() const
     if (done())
         return -1;
     auto &d = next();
+    if (level == 9 && d.input == Input::Vertex)
+        return available.front();
     if (level == 1 || d.input == Input::Edge && level == 5)
         return available.front();
     if (d.input == Input::Start)
@@ -865,12 +928,28 @@ void Attempt::hint()
     }
     else
     {
-        clue = !walk.empty()   ? "Inspect E" + to_string(view.edge) + ". Subtract its used units."
-               : paths.empty() ? "Look at the remaining room out of 0."
-                               : "Start with the highlighted route from 0.";
-        why = !walk.empty()   ? "That is the least available room on this path."
-              : paths.empty() ? "The source is cut off."
-                              : "Every link has space and the hop count is minimal.";
+        if (d.input == Input::Vertex)
+        {
+            clue = walk.empty() ? "Look for the leftmost district."
+                                : "Check the arrows from " + to_string(walk.back()) + ". You need " +
+                                      to_string(hops[walk.back()]) + " more streets.";
+            why = walk.empty() ? "This is the supply depot." : "There is space and this keeps the route shortest.";
+        }
+        else if (walk.empty())
+        {
+            clue = "Check the streets leaving 0.";
+            why = "No open route reaches 5.";
+        }
+        else if (d.input == Input::Dispatch)
+        {
+            clue = "Your load is ready.";
+            why = "This commits the shipment.";
+        }
+        else
+        {
+            clue = "Compare the spare room on the amber link with the other streets.";
+            why = "That is the smallest remaining capacity.";
+        }
     }
     guidance = help == 2 ? clue : "Choose " + d.labels[x] + ". " + why;
 }

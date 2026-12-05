@@ -2,6 +2,11 @@
 namespace GUI
 {
 bool details = false;
+bool briefing = false;
+double actionTime = -10;
+AlgorithmState beforeAction;
+int chosen = -1;
+const char *taskNames[5] = {"Get keycard", "Restore power", "Unlock gate", "Call lift", "Extract crew"};
 Attempt game;
 Campaign campaign;
 bool showingDemo = false, saveError = false;
@@ -10,6 +15,10 @@ void PrepareMission(int index)
 {
     if (!campaign.unlocked(index))
         return;
+    briefing = page != 3 && !(page == 4 && index == mission) && campaign.best[index] == 0;
+    actionTime = -10;
+    chosen = -1;
+    beforeAction = {};
     details = false;
     game.open(index);
     mission = index;
@@ -21,6 +30,7 @@ void PrepareMission(int index)
 }
 void RunAlgorithm()
 {
+    actionTime = -10;
     showingDemo = !game.demo.states.empty();
     frame = 0;
     selectedVertex = selectedEdge = -1;
@@ -31,7 +41,7 @@ bool ValidateMission()
 }
 void Finish()
 {
-    if (page != 3 || showingDemo || (!game.done() && !game.failed()))
+    if (briefing || page != 3 || showingDemo || (!game.done() && !game.failed()))
         return;
     passed = ValidateMission();
     stars = passed ? game.stars() : 0;

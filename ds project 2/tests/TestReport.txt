@@ -83,7 +83,12 @@ alternate BFS, DFS, separate group and reverse cycle | accept | PASS
 alternative shortest augmenting path first | flow equals cut | PASS
 Prim different starting vertex | minimum tree | PASS
 remove noncritical node | preview only | PASS
+two shortest openings | both available | PASS
+open but longer supply path | reject detour | PASS
 wrong bottleneck | flow unchanged | PASS
+load selected | await dispatch | PASS
+undo pending dispatch | capacity unchanged | PASS
+dispatch once | two units committed | PASS
 hint reset | no stale help | PASS
 disconnected forest and Prim component | both valid | PASS
 incomplete forest | reject | PASS
@@ -98,4 +103,4 @@ malformed save | safe reset | PASS
 malformed save | safe reset | PASS
 malformed save | safe reset | PASS
 malformed save | safe reset | PASS
-99 checks, 0 failures
+104 checks, 0 failures

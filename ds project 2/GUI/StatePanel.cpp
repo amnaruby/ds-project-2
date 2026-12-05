@@ -308,16 +308,29 @@ void DrawStatePanel(const AlgorithmState *s)
     case 9:
         line("Delivered    " + to_string(s->total), TextMain);
         if (!s->path.empty())
-            chips("Highlighted route", s->path);
+            chips("Your route", s->path);
         if (s->bottleneck)
-            line("Narrowest link    E" + to_string(s->edge), Gold);
+            line(TextFormat("Tightest link    %d to %d", graph.edges()[s->edge].from, graph.edges()[s->edge].to), Gold);
         if (game.done())
         {
             line("Minimum cut    " + to_string(s->cutCapacity), Teal);
             chips("Cut streets", s->selected);
         }
-        note = "Labels show used / capacity. The least space along the route limits the load. Details shows reverse "
-               "capacity.";
+        if (!game.walk.empty() && game.next().input == Input::Vertex)
+        {
+            int from = game.walk.back();
+            for (auto e : graph.edges())
+            {
+                if (e.from == from && s->flow[e.id] < e.capacity)
+                    line(TextFormat("To %d    room for %lld", e.to, e.capacity - s->flow[e.id]), Blue);
+                if (e.to == from && s->flow[e.id] > 0)
+                    line(TextFormat("Back to %d    %lld reusable", e.from, s->flow[e.id]), TextMuted);
+            }
+        }
+        note = game.done()         ? "The cut matches your shipments. No more supplies can cross."
+               : game.walk.empty() ? "Labels show used / capacity. Click 0 to start a route if space remains."
+                                   : "Use the fewest streets to 5. Backward moves redirect earlier shipments. Undo "
+                                     "changes an unsent route.";
         break;
     }
     if (!note.empty())

@@ -15,7 +15,7 @@ void gameplayTests()
                          {1, 3, 0, 2, 4},
                          {1, 0, 0, 1, 0, 1},
                          {3, 1, 5, 3, 4},
-                         {0, 1, 0, 1, 0, 0, 0}};
+                         {0, 1, 3, 5, 1, 0, 0, 2, 4, 5, 1, 0, 0, 1, 2, 4, 5, 0, 0, 0}};
     for (int i = 0; i < 10; i++)
     {
         a.open(i);
@@ -73,7 +73,7 @@ void gameplayTests()
     a.open(8);
     check(!a.submit(0) && a.player.points.empty(), "false articulation point", "reject");
     a.open(9);
-    check(!a.submit(5) && a.walk.empty() && a.paths.size() == 2, "jump directly to sink", "reject");
+    check(!a.submit(5) && a.walk.empty() && a.available == IDs{0}, "jump directly to sink", "reject");
     a.open(0);
     check(a.feedback.empty() && !a.heat && !a.mistakes && a.answers.empty() && !a.valid(), "restart", "fresh attempt");
     for (int i = 0; i < 10; i++)
@@ -104,7 +104,7 @@ void gameplayTests()
         a.submit(x);
     check(a.valid() && !a.mistakes, "alternate BFS, DFS, separate group and reverse cycle", "accept");
     a.open(9);
-    for (int x : {1, 1, 0, 1, 0, 0, 0})
+    for (int x : {0, 2, 4, 5, 1, 0, 0, 1, 3, 5, 1, 0, 0, 1, 2, 4, 5, 0, 0, 0})
         a.submit(x);
     check(a.valid() && a.player.total == 5 && a.player.cutCapacity == 5 && !a.mistakes,
           "alternative shortest augmenting path first", "flow equals cut");
@@ -117,7 +117,16 @@ void gameplayTests()
     check(!a.groups.empty() && !a.valid(), "remove noncritical node", "preview only");
     a.open(9);
     a.submit(0);
+    check(a.available == IDs{1, 2}, "two shortest openings", "both available");
+    a.submit(1);
+    check(!a.submit(2) && a.walk == IDs{0, 1}, "open but longer supply path", "reject detour");
+    a.submit(3);
+    a.submit(5);
     check(!a.submit(0) && a.player.total == 0, "wrong bottleneck", "flow unchanged");
+    check(a.submit(1) && a.player.total == 0, "load selected", "await dispatch");
+    check(a.undoHop() && a.walk == IDs{0, 1, 3} && a.player.total == 0, "undo pending dispatch", "capacity unchanged");
+    check(a.submit(5) && a.submit(1) && a.submit(0) && a.player.total == 2 && !a.undoHop(), "dispatch once",
+          "two units committed");
     a.open(0);
     a.hint();
     a.open(0);
