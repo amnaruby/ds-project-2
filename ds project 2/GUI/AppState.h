@@ -31,11 +31,13 @@ namespace GUI
 
 	extern bool passed;
 	extern bool closeRequested;
+	extern bool musicEnabled;
 
 	extern const char* MissionNames[10];
 	extern const char* ActNames[5];
 	extern const char* MissionBriefs[10];
 	extern const char* AlgorithmNames[10];
+	extern const char* taskNames[];
 
 	Rectangle Button(float x, float y, float width, float height, const char* label, Color fill, bool enabled = true);
 	void DrawPanel(float x, float y, float width, float height, const char* heading);
@@ -45,6 +47,8 @@ namespace GUI
 	bool Clicked(Rectangle rectangle);
 	void InitializeUI();
 	void ShutdownUI();
+	void UpdateAudio();
+	void ToggleMusic();
 	void HandleBackNavigation();
 	void DrawUIText(const char* text, int x, int y, int fontSize, Color color);
 	void DrawMenuBall(int centerX, int centerY);
@@ -61,6 +65,7 @@ namespace GUI
 	void DrawMainMenu();
 	void DrawCampaign();
 	void DrawInstructions();
+	void DrawSettings();
 	void DrawMission();
 	void DrawResult();
 	void DrawTraversalModeButtons();
@@ -79,8 +84,10 @@ namespace GUI
 {
 	extern Attempt game;
 	extern Campaign campaign;
-	extern bool showingDemo, saveError;
-	extern int frame, stars;
+	extern AlgorithmState beforeAction;
+	extern bool showingDemo, saveError, briefing;
+	extern int frame, stars, chosen;
+	extern double actionTime;
 	void Finish();
 }
 namespace GUI
@@ -90,10 +97,4 @@ namespace GUI
 	Vector2 badge(int id);
 	void Grid(int x, int y, int w, int h);
 	void Vault(int x, int y, int r);
-}namespace GUI {
-extern bool briefing;
-extern double actionTime;
-extern AlgorithmState beforeAction;
-extern int chosen;
-extern const char* taskNames[5];
 }

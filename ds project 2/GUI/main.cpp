@@ -18,6 +18,7 @@ int main()
     while (!WindowShouldClose() && !GUI::closeRequested)
     {
         GUI::HandleBackNavigation();
+        GUI::UpdateAudio();
         BeginDrawing();
         ClearBackground(GUI::Background);
 
@@ -37,6 +38,9 @@ int main()
             break;
         case 4:
             GUI::DrawResult();
+            break;
+        case 5:
+            GUI::DrawSettings();
             break;
         }
 

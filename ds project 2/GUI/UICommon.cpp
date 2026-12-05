@@ -27,6 +27,10 @@ namespace GUI
     bool campaignBackgroundLoaded = false;
     Texture2D instructionsBackground = {};
     bool instructionsBackgroundLoaded = false;
+    Music gameMusic = {};
+    bool gameMusicLoaded = false;
+    bool audioDeviceReady = false;
+    bool musicEnabled = true;
 
     Graph graph;
 
@@ -38,6 +42,7 @@ namespace GUI
 
     bool passed = false;
     bool closeRequested = false;
+
 
     void InitializeUI()
     {
@@ -62,6 +67,40 @@ namespace GUI
         }
 
         string appDir = GetApplicationDirectory();
+
+        InitAudioDevice();
+        audioDeviceReady = IsAudioDeviceReady();
+
+        if (audioDeviceReady)
+        {
+            string musicPaths[] = {
+                "data/game_audio.mp3",
+                appDir + "../../data/game_audio.mp3"
+            };
+
+            for (const string& p : musicPaths)
+            {
+                if (FileExists(p.c_str()))
+                {
+                    gameMusic = LoadMusicStream(p.c_str());
+                    gameMusicLoaded = gameMusic.stream.buffer != nullptr;
+                    if (gameMusicLoaded)
+                    {
+                        gameMusic.looping = true;
+                        SetMusicVolume(gameMusic, 0.55f);
+                        if (musicEnabled)
+                        {
+                            PlayMusicStream(gameMusic);
+                        }
+                        cout << "Music loaded: " << p << endl;
+                        break;
+                    }
+                }
+            }
+
+            if (!gameMusicLoaded)
+                cout << "Music NOT loaded. AppDir: " << appDir << endl;
+        }
 
         string ballPath = "GUI/assets/menu_ball.png";
         if (!FileExists(ballPath.c_str()))
@@ -198,8 +237,55 @@ namespace GUI
             cout << "Arrow2 NOT loaded. AppDir: " << appDir << endl;
     }
 
+    void UpdateAudio()
+    {
+        if (gameMusicLoaded && musicEnabled)
+        {
+            UpdateMusicStream(gameMusic);
+        }
+    }
+
+    void ToggleMusic()
+    {
+        musicEnabled = !musicEnabled;
+
+        if (!gameMusicLoaded)
+        {
+            return;
+        }
+
+        if (musicEnabled)
+        {
+            if (IsMusicStreamPlaying(gameMusic))
+            {
+                ResumeMusicStream(gameMusic);
+            }
+            else
+            {
+                PlayMusicStream(gameMusic);
+            }
+        }
+        else
+        {
+            PauseMusicStream(gameMusic);
+        }
+    }
+
     void ShutdownUI()
     {
+        if (gameMusicLoaded)
+        {
+            StopMusicStream(gameMusic);
+            UnloadMusicStream(gameMusic);
+            gameMusicLoaded = false;
+        }
+
+        if (audioDeviceReady)
+        {
+            CloseAudioDevice();
+            audioDeviceReady = false;
+        }
+
         if (customFontLoaded)
         {
             UnloadFont(UiFont);
@@ -385,6 +471,7 @@ namespace GUI
                                       "Kahn topological sort", "Bipartite BFS",          "Bridges + articulation",
                                       "Edmonds-Karp" };
 
+
     Rectangle Button(float x, float y, float width, float height, const char* label, Color fill, bool enabled)
     {
         Rectangle rectangle = { x, y, width, height };
@@ -468,13 +555,11 @@ namespace GUI
         {
             page = 1;
         }
-        else if (page == 1 || page == 2)
+        else if (page == 1 || page == 2 || page == 5)
         {
             page = 0;
         }
     }
-
-    
 
     void DrawWrapped(const char* text, int x, int y, int width, int fontSize, Color color)
     {

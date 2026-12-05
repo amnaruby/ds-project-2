@@ -1,95 +1,103 @@
 #include "AppState.h"
+
 namespace GUI
 {
-    namespace
-    {
-        int selectedMenuOption = 0;
-
-        bool MenuSlotButton(int index, float x, float y, float width, float height, const char* label, Color textColor)
-        {
-            Rectangle rect = { x, y, width, height };
-            Vector2 mouse = GetMousePosition();
-            bool hover = IsCursorOnScreen() && CheckCollisionPointRec(mouse, rect);
-
-            if (hover)
-            {
-                selectedMenuOption = index;
-            }
-
-            bool active = (selectedMenuOption == index);
-
-            int fontSize = 32;
-            float textW = MeasureUIText(label, (float)fontSize);
-            float textH = MeasureUIHeight(label, (float)fontSize);
-            int labelX = (int)(x + (width - textW) / 2.0f);
-            int labelY = (int)(y + (height - textH) / 2.0f);
-            int arrowCenterY = (int)(y + height / 2.0f);
-
-            if (active)
-            {
-                DrawMenuArrow(labelX - 28, arrowCenterY);
-                DrawMenuArrow2(labelX + (int)textW + 28, arrowCenterY);
-            }
-
-            DrawUIText(label, labelX, labelY, fontSize, active ? Gold : textColor);
-
-            return Clicked(rect);
-        }
-
-        void DrawCenteredMenuText(const char* text, int centerX, int y, int fontSize, Color color)
-        {
-            int x = centerX - (int)(MeasureUIText(text, (float)fontSize) / 2.0f);
-            DrawUIText(text, x, y, fontSize, color);
-        }
-    }
-
     void DrawMainMenu()
     {
+        static int selectedMenuItem = 0;
+
         bool hasCustomBg = DrawMenuBackground();
-        DrawHeader();
 
         if (!hasCustomBg)
         {
-            Grid(40, 130, 1200, 610);
-            Vault(334, 425, 251);
-            DrawRectangle(650, 156, 568, 534, Panel);
-            DrawRectangle(650, 156, 568, 4, Gold);
+            Grid(0, 0, ScreenWidth, ScreenHeight);
+            Vault(315, 425, 235);
+            DrawRectangleRounded({ 685.0f, 130.0f, 540.0f, 560.0f }, 0.08f, 8, Panel);
+            DrawRectangleRoundedLinesEx({ 685.0f, 130.0f, 540.0f, 560.0f }, 0.08f, 8, 3.0f, Gold);
         }
 
-        if (hasCustomBg)
+        DrawRectangle(42, 32, 6, 43, Gold);
+        DrawUIText("VAULT HEIST", 65, 25, 29, TextMain);
+        DrawUIText("THE ESCAPE NETWORK", 66, 60, 15, Gold);
+        DrawUIText("SECURE CHANNEL     /     VH-02", 968, 43, 16, Blue);
+
+        DrawUIText("SUBLEVEL 05   /   VAULT ACCESS", 188, 728, 14, TextMuted);
+
+        int cleared = 0;
+        for (int s : campaign.best)
         {
-            int panelCenterX = 955;
-
-            DrawCenteredMenuText("OPERATIONS   /   01", panelCenterX, 200, 17, Gold);
-            DrawCenteredMenuText("Break the lockdown", panelCenterX, 234, 38, TextMain);
-            DrawCenteredMenuText("The vault is open. Get your crew through", panelCenterX, 294, 20, TextMuted);
-            DrawCenteredMenuText("ten security zones to the airfield.", panelCenterX, 322, 20, TextMuted);
-
-            float buttonW = 400.0f;
-            float buttonX = (float)panelCenterX - buttonW / 2.0f;
-
-            if (MenuSlotButton(0, buttonX, 388.0f, buttonW, 62.0f, "Play", TextMain))
-                page = 1;
-            if (MenuSlotButton(1, buttonX, 466.0f, buttonW, 62.0f, "How to play", TextMain))
-                page = 2;
-            if (MenuSlotButton(2, buttonX, 544.0f, buttonW, 62.0f, "Exit", TextMain))
-                closeRequested = true;
+            cleared += s > 0;
         }
-        else
+
+        int frameCenterX = 955;
+
+        const char* opHeader = TextFormat("OPERATIONS  /  %02d", cleared < 10 ? cleared + 1 : 10);
+        DrawUIText(opHeader, frameCenterX - (int)(MeasureUIText(opHeader, 15) / 2.0f), 205, 15, Gold);
+
+        const char* titleText = "Break the lockdown";
+        DrawUIText(titleText, frameCenterX - (int)(MeasureUIText(titleText, 30) / 2.0f), 240, 30, TextMain);
+
+        const char* desc1 = "The vault is open. Get your crew through";
+        const char* desc2 = "ten security zones to the airfield.";
+        DrawUIText(desc1, frameCenterX - (int)(MeasureUIText(desc1, 17) / 2.0f), 296, 17, TextMuted);
+        DrawUIText(desc2, frameCenterX - (int)(MeasureUIText(desc2, 17) / 2.0f), 322, 17, TextMuted);
+
+        const char* items[] = { "Play", "How to play", "Settings", "Exit" };
+        Vector2 mouse = GetMousePosition();
+
+        for (int i = 0; i < 4; i++)
         {
-            DrawUIText("OPERATIONS   /   01", 705, 202, 18, Gold);
-            DrawUIText("Break the lockdown", 704, 242, 44, TextMain);
-            DrawWrapped("The vault is open. Get your crew through ten security zones to the airfield.", 706, 310, 454, 23,
-                TextMuted);
-
-            if (Clicked(Button(706.0f, 415.0f, 450.0f, 60.0f, "Play", Gold)))
-                page = 1;
-            if (Clicked(Button(706.0f, 494.0f, 450.0f, 60.0f, "How to play", PanelLight)))
-                page = 2;
-            if (Clicked(Button(706.0f, 573.0f, 450.0f, 60.0f, "Exit", PanelLight)))
-                closeRequested = true;
+            float y = 376.0f + i * 68.0f;
+            Rectangle hitBox = { (float)(frameCenterX - 150), y, 300.0f, 52.0f };
+            if (CheckCollisionPointRec(mouse, hitBox))
+            {
+                selectedMenuItem = i;
+            }
         }
 
-        DrawUIText("SUBLEVEL  05    /    VAULT ACCESS", 189, 713, 17, Blue);
+        for (int i = 0; i < 4; i++)
+        {
+            float y = 376.0f + i * 68.0f;
+            Rectangle hitBox = { (float)(frameCenterX - 150), y, 300.0f, 52.0f };
+            bool isSelected = (selectedMenuItem == i);
+
+            int fontSize = 26;
+            float textW = MeasureUIText(items[i], (float)fontSize);
+            int textX = frameCenterX - (int)(textW / 2.0f);
+            int textY = (int)y + 12;
+
+            Color itemColor = isSelected ? Gold : TextMain;
+            DrawUIText(items[i], textX, textY, fontSize, itemColor);
+
+            if (isSelected)
+            {
+                DrawMenuArrow(textX - 28, textY + fontSize / 2);
+                DrawMenuArrow2(textX + (int)textW + 28, textY + fontSize / 2);
+            }
+
+            if (Clicked(hitBox))
+            {
+                if (i == 0)
+                {
+                    page = 1;
+                    return;
+                }
+                else if (i == 1)
+                {
+                    page = 2;
+                    return;
+                }
+                else if (i == 2)
+                {
+                    page = 5;
+                    return;
+                }
+                else if (i == 3)
+                {
+                    closeRequested = true;
+                    return;
+                }
+            }
+        }
     }
 }
