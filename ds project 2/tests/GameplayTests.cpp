@@ -1,6 +1,7 @@
 #include "../gameplay/Attempt.h"
 #include "../gameplay/Campaign.h"
 #include "Test.h"
+#include <algorithm>
 #include <chrono>
 using namespace std;
 void gameplayTests()
@@ -159,6 +160,112 @@ void gameplayTests()
     b.parent[3] = 2;
     b.parentEdge[3] = 3;
     check(!Validator::traversal(h, 0, b, true), "later BFS parent steals discovered child", "reject");
+    a.openGraph(1, Graph(1));
+    a.submit(0);
+    check(a.phase == 1 && a.view.frontier.empty() && a.view.order == IDs{0}, "last BFS pop",
+          "empty queue and completed order");
+    Graph islands(5);
+    islands.addEdge(1, 2);
+    islands.addEdge(3, 4);
+    a.openGraph(1, islands);
+    for (int x : {0, 0, 4, 1})
+        a.submit(x);
+    check(a.valid() && a.player.components == 3, "three separate groups", "distinct components");
+    Graph diamond(4, true);
+    diamond.addEdge(0, 1);
+    diamond.addEdge(0, 2);
+    diamond.addEdge(1, 3);
+    diamond.addEdge(2, 3);
+    for (int first : {1, 2})
+    {
+        a.openGraph(2, diamond);
+        a.submit(0);
+        a.submit(first);
+        a.submit(3);
+        check(a.cursor == 2 && a.player.parent[3] == first, "higher tentative cost", "reject before tie resolved");
+        for (int x : {3 - first, 3, first, 3})
+            a.submit(x);
+        check(a.valid() && a.player.parent[3] == first, "equal Dijkstra costs", "either parent");
+    }
+    Graph square(4);
+    for (int i = 0; i < 4; i++)
+        square.addEdge(i, (i + 1) % 4);
+    for (int first : {0, 3})
+    {
+        a.openGraph(4, square);
+        for (int x : {first, 1, 1, 1, 2, 1})
+            a.submit(x);
+        check(a.valid() && a.player.selected.front() == first, "equal Kruskal weights", "alternative spanning tree");
+    }
+    for (int edge : {0, 3})
+    {
+        a.openGraph(5, square);
+        a.submit(0);
+        a.submit(edge);
+        while (!a.done() && !a.available.empty())
+            if (!a.submit(a.available.front()))
+                break;
+        check(a.valid() && a.player.selected.front() == edge, "Prim tied crossing edges", "both starts valid");
+    }
+    Graph triangle(4);
+    triangle.addEdge(0, 1);
+    triangle.addEdge(1, 2);
+    triangle.addEdge(0, 2);
+    triangle.addEdge(2, 3, 2);
+    a.openGraph(4, triangle);
+    check(!a.submit(3), "Kruskal expensive edge", "reject before cheaper streets");
+    for (int x : {0, 1, 1, 1})
+        a.submit(x);
+    check(!a.submit(1) && a.submit(0) && a.submit(1) && a.valid(), "Kruskal cycle", "require skip then connect");
+    a.open(6);
+    IDs permutation = {0, 1, 2, 3, 4};
+    int orders = 0;
+    bool all = true;
+    do
+    {
+        IDs rank(5);
+        for (int i = 0; i < 5; i++)
+            rank[permutation[i]] = i;
+        bool legal = true;
+        for (auto e : a.graph.edges())
+            if (rank[e.from] >= rank[e.to])
+                legal = false;
+        if (legal)
+        {
+            orders++;
+            a.open(6);
+            for (int v : permutation)
+                a.submit(v);
+            all = all && a.valid();
+        }
+    } while (next_permutation(permutation.begin(), permutation.end()));
+    check(all && orders > 1, "all legal campaign schedules", "every ordering accepted");
+    for (int color : {0, 1})
+    {
+        a.open(7);
+        a.submit(color);
+        while (!a.done())
+            if (!a.submit(a.suggestion()))
+                break;
+        check(a.valid(), "either starting colour", "proper coloring");
+    }
+    Graph chain(4, true);
+    chain.addEdge(2, 3);
+    chain.addEdge(1, 2, -1);
+    chain.addEdge(0, 1, 3);
+    auto result = bellmanFord(chain, 0);
+    check(result.distance[3] == 3 && !result.cycle && result.states.back().event == "Cycle check complete",
+          "reverse edge order", "three passes");
+    chain.addEdge(2, 1, -1);
+    check(bellmanFord(chain, 0).cycle, "reachable negative loop", "detected");
+    a.open(3);
+    int steps = 0;
+    while (a.reviewing())
+    {
+        a.advanceReview();
+        steps++;
+    }
+    check(steps > 0 && a.bellFrame == a.checkpoints.front(), "review steps", "pause before decision");
     auto path = filesystem::temp_directory_path() /
                 ("vh-test-" + to_string(chrono::steady_clock::now().time_since_epoch().count()) + ".txt");
     Campaign c, l;
@@ -168,6 +275,10 @@ void gameplayTests()
     check(l.award(1, 2, path) && l.award(0, 1, path) && c.load(path) && c.best[0] == 3 && c.best[1] == 2 &&
               c.unlocked(2),
           "replay with lower score", "best retained");
+    bool saved = true;
+    for (int i = 0; i < 20; i++)
+        saved = saved && c.award(1, 2, path) && l.load(path) && l.best[1] == 2;
+    check(saved, "20 consecutive replacements", "reload best scores");
     for (string data :
          {"", "VH2 1 2", "VH2 4 0 0 0 0 0 0 0 0 0", "VH2 0 3 0 0 0 0 0 0 0 0", "VH2 1 0 0 0 0 0 0 0 0 0 junk"})
     {

@@ -1,3 +1,4 @@
+#include "Map.h"
 #include "AppState.h"
 #include <cmath>
 #include <iostream>
@@ -67,6 +68,7 @@ namespace GUI
         }
 
         string appDir = GetApplicationDirectory();
+        Map::load();
 
         InitAudioDevice();
         audioDeviceReady = IsAudioDeviceReady();
@@ -273,6 +275,7 @@ namespace GUI
 
     void ShutdownUI()
     {
+        Map::unload();
         if (gameMusicLoaded)
         {
             StopMusicStream(gameMusic);

@@ -95,12 +95,31 @@ incomplete forest | reject | PASS
 loop and parallel streets | correct degrees and no bridge | PASS
 invalid edge ID | reject | PASS
 later BFS parent steals discovered child | reject | PASS
+last BFS pop | empty queue and completed order | PASS
+three separate groups | distinct components | PASS
+higher tentative cost | reject before tie resolved | PASS
+equal Dijkstra costs | either parent | PASS
+higher tentative cost | reject before tie resolved | PASS
+equal Dijkstra costs | either parent | PASS
+equal Kruskal weights | alternative spanning tree | PASS
+equal Kruskal weights | alternative spanning tree | PASS
+Prim tied crossing edges | both starts valid | PASS
+Prim tied crossing edges | both starts valid | PASS
+Kruskal expensive edge | reject before cheaper streets | PASS
+Kruskal cycle | require skip then connect | PASS
+all legal campaign schedules | every ordering accepted | PASS
+either starting colour | proper coloring | PASS
+either starting colour | proper coloring | PASS
+reverse edge order | three passes | PASS
+reachable negative loop | detected | PASS
+review steps | pause before decision | PASS
 missing file | new campaign | PASS
 fresh campaign object loads save | next unlocked | PASS
 replay with lower score | best retained | PASS
+20 consecutive replacements | reload best scores | PASS
 malformed save | safe reset | PASS
 malformed save | safe reset | PASS
 malformed save | safe reset | PASS
 malformed save | safe reset | PASS
 malformed save | safe reset | PASS
-104 checks, 0 failures
+123 checks, 0 failures

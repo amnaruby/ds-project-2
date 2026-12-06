@@ -1,3 +1,4 @@
+#include "Map.h"
 #include "AppState.h"
 namespace GUI
 {
@@ -21,6 +22,7 @@ void PrepareMission(int index)
     beforeAction = {};
     details = false;
     game.open(index);
+    Map::reset();
     mission = index;
     graph = game.graph;
     frame = stars = 0;

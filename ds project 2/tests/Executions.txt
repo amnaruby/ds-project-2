@@ -104,7 +104,8 @@ Keep v=3 e=3 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 
 Keep v=3 e=4 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
 Keep v=4 e=5 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
 Pass complete v=-1 e=-1 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
-Final Pass complete v=-1 e=-1 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Cycle check complete v=-1 e=-1 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
+Final Cycle check complete v=-1 e=-1 pass=2 cycle=0 components=0 total=0 cut=0 delta=0 parent=[-1 0 1 2 3 ] parentEdge=[-1 0 2 3 5 ] distance=[0 4 1 4 6 ]
  route=[0 1 2 3 4 ]
 Verified 1
 

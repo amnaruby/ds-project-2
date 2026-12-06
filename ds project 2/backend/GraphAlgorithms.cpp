@@ -170,24 +170,22 @@ Result bellmanFord(const Graph &g, int s, bool trace)
 {
     Run r(trace);
     r.start(g, s);
-    for (int pass = 1; pass <= g.size(); pass++)
+    for (int pass = 1; pass < g.size(); pass++)
     {
         r.pass = pass;
         bool changed = false;
         auto relax = [&](int u, int v, Edge e) {
             if (r.distance[u] == INF)
+            {
+                if (trace)
+                    r.step("Unreachable", v, e.id);
                 return;
+            }
             auto next = r.distance[u] + e.weight;
             if (next >= r.distance[v])
             {
                 if (trace)
                     r.step("Keep", v, e.id);
-                return;
-            }
-            if (pass == g.size())
-            {
-                r.cycle = true;
-                r.step("Reachable negative cycle", v, e.id);
                 return;
             }
             r.link(u, {v, e.id}, next);
@@ -206,34 +204,20 @@ Result bellmanFord(const Graph &g, int s, bool trace)
         if (!changed)
             break;
     }
+    // Verify once without mutating the final distances.
+    for (auto e : g.edges())
+    {
+        auto improves = [&](int u, int v) { return r.distance[u] != INF && r.distance[u] + e.weight < r.distance[v]; };
+        if (improves(e.from, e.to) || (!e.directed && improves(e.to, e.from)))
+        {
+            r.cycle = true;
+            r.step("Reachable negative cycle", e.to, e.id);
+            return r;
+        }
+    }
+    r.step("Cycle check complete");
     return r;
 }
-struct UnionFind
-{
-    IDs parent, count;
-    UnionFind(int n) : parent(n), count(n, 1)
-    {
-        iota(parent.begin(), parent.end(), 0);
-    }
-    int root(int u)
-    {
-        if (parent[u] != u)
-            parent[u] = root(parent[u]);
-        return parent[u];
-    }
-    bool join(int a, int b)
-    {
-        a = root(a);
-        b = root(b);
-        if (a == b)
-            return false;
-        if (count[a] < count[b])
-            swap(a, b);
-        parent[b] = a;
-        count[a] += count[b];
-        return true;
-    }
-};
 Result kruskal(const Graph &g, bool trace)
 {
     require(!g.directed());

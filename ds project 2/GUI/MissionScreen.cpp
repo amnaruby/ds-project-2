@@ -1,4 +1,5 @@
 #include "AppState.h"
+#include "Map.h"
 using namespace std;
 namespace GUI
 {
@@ -76,8 +77,13 @@ void answer(int x)
 {
     beforeAction = game.view;
     chosen = x;
+    auto input = game.next().input;
+    int phase = game.phase, edge = game.candidate;
     if (game.submit(x))
+    {
+        Map::accepted(input, x, phase, edge);
         actionTime = GetTime();
+    }
     else
         actionTime = -10;
     if (game.failed())
@@ -97,15 +103,28 @@ void DrawMission()
     if (game.budget)
         DrawUIText(TextFormat("Heat  %d / %d", game.heat, game.budget), 1020, 63, 18, Gold);
     DrawRectangle(40, 115, 823, 482, Panel);
-    Grid(40, 115, 823, 482);
+
     DrawUIText(showingDemo ? "PRACTICE   /   NO SCORE" : "FACILITY   /   LIVE MAP", 58, 128, 16, Blue);
     auto s = showingDemo ? &game.demo.states.at(frame) : &game.view;
+    AlgorithmState display;
+    if (mission == 3 && !showingDemo && !game.reviewing() && !game.done() && game.next().item >= 0 &&
+        game.next().input == Input::Choice)
+    {
+        display = *s;
+        display.edge = game.next().item;
+        s = &display;
+    }
+    auto area = Map::bounds;
+    BeginScissorMode(int(area.x), int(area.y), int(area.width), int(area.height));
+    Map::terrain();
     DrawGraph(s);
+    EndScissorMode();
     DrawStatePanel(s);
     float fraction = game.done()    ? 1.f
+                     : mission == 4 ? float(game.player.selected.size()) / (graph.size() - 1)
                      : mission == 9 ? float(game.player.total) / game.demo.total
                                     : float(game.cursor) / game.decisions.size();
-    if (!showingDemo && !game.done() && mission != 9 && mission != 5)
+    if (!showingDemo && !game.done() && mission != 9 && mission != 5 && mission != 4)
         DrawUIText(TextFormat("%d / %d", int(game.cursor + 1), int(game.decisions.size())), 780, 127, 16, TextMuted);
     DrawRectangle(40, 598, 823, 4, PanelLight);
     DrawRectangle(40, 598, int(823 * fraction), 4, Gold);
@@ -120,6 +139,19 @@ void DrawMission()
         }
         if (mission == 1)
             DrawTraversalModeButtons();
+    }
+    else if (game.reviewing())
+    {
+        DrawUIText("Follow each arrow. A lower cost can reach more districts on the next pass.", 44, 611, 21, TextMain);
+        bool step = Clicked(Button(48, 650, 186, 49, "Next step", Gold));
+        bool skip = Clicked(Button(252, 650, 215, 49, "Skip to question", PanelLight));
+        if (step || skip)
+        {
+            beforeAction = game.view;
+            actionTime = skip ? -10 : GetTime();
+            game.advanceReview(skip);
+            game.feedback.clear();
+        }
     }
     else
     {
@@ -177,7 +209,7 @@ void DrawMission()
         if (!message.empty())
         {
             DrawRectangle(48, 512, 806, 79, Panel);
-            DrawWrapped(message.c_str(), 66, 525, 766, 19, game.wrong ? Color{252, 139, 146, 255} : Gold);
+            DrawWrapped(message.c_str(), 66, 525, 766, 19, game.wrong ? Map::colors.error : Gold);
         }
     }
     if (mission && Clicked(Button(48, 729, 154, 46, "Practice", PanelLight, mission != 0)) && mission)
@@ -218,6 +250,7 @@ void DrawMission()
     if (!showingDemo && mission == 9 && !game.walk.empty() && Clicked(Button(686, 729, 156, 46, "Undo stop", Blue)))
     {
         game.undoHop();
+        Map::reset(game.walk.empty() ? 0 : game.walk.back());
         actionTime = -10;
         return;
     }

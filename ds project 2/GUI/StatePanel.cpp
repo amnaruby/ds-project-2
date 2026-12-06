@@ -146,11 +146,57 @@ void DrawStatePanel(const AlgorithmState *s)
         Detailed(s);
         return;
     }
-    DrawPanel(886, 115, 355, 482, mission ? "FIELD NOTES" : "MAP RECORDS");
-    int y = 178;
+    struct Card
+    {
+        const char *name;
+        const char *explanation;
+        const char *goal;
+    };
+    static const Card cards[] = {
+        {"Graph Representations",
+         "Shows how a graph can be stored as an adjacency list, adjacency matrix, or edge list.",
+         "Read the records to identify streets."},
+        {"BFS and DFS",
+         "BFS explores nearby vertices first, while DFS follows a path as far as possible before backtracking.",
+         "Explore from 0, find groups and trace a loop."},
+        {"Dijkstra's Algorithm",
+         "Finds the shortest paths from a starting vertex when all edge weights are nonnegative.",
+         "Settle the lowest cost, then reach 4."},
+        {"Bellman-Ford Algorithm",
+         "Finds shortest paths even when edges have negative weights and checks for reachable negative-weight cycles.",
+         "Compare tolls, check for a cycle and reach 4."},
+        {"Kruskal's Algorithm and Union-Find",
+         "Builds a minimum spanning tree by choosing low-weight edges that do not create cycles.",
+         "Join groups at minimum cost. Skip loops."},
+        {"Prim's Algorithm",
+         "Builds a minimum spanning tree by repeatedly adding the cheapest edge connecting the current tree to a new "
+         "vertex.",
+         "Power every district from any starting point."},
+        {"Kahn's Topological Sort", "Produces an order of tasks that respects all directed dependencies.",
+         "Choose tasks with no pending prerequisites."},
+        {"Bipartite Checking using BFS",
+         "Checks whether vertices can be divided into two groups so that adjacent vertices are in different groups.",
+         "Give neighbours opposite teams."},
+        {"DFS Discovery and Low-Link Values",
+         "Finds bridges and articulation points whose removal disconnects parts of a graph.",
+         "Find the districts and streets that split the map."},
+        {"Edmonds-Karp Algorithm",
+         "Finds the maximum possible flow through a network using BFS to find augmenting paths.",
+         "Send as much as possible from 0 to 5."}};
+    auto card = cards[mission];
+    DrawPanel(886, 115, 355, 482, "FIELD NOTES");
+    int size = 20;
+    while (size > 15 && MeasureUIText(card.name, float(size)) > 310)
+        --size;
+    DrawUIText(card.name, 908, 163, size, Gold);
+    DrawWrapped(card.explanation, 908, 192, 310, 17, TextMain);
+    DrawUIText("OBJECTIVE", 908, 284, 15, Blue);
+    DrawWrapped(card.goal, 908, 307, 310, 17, TextMain);
+    DrawLine(908, 355, 1218, 355, PanelLight);
+    int y = 366;
     auto line = [&](string t, Color c) {
-        DrawUIText(t.c_str(), 910, y, 20, c);
-        y += 36;
+        DrawUIText(t.c_str(), 910, y, 17, c);
+        y += 25;
     };
     if (!mission)
     {
@@ -164,9 +210,6 @@ void DrawStatePanel(const AlgorithmState *s)
                     t += to_string(a.to) + "    ";
                 line(t, TextMain);
             }
-            DrawWrapped("Each row lists the neighbours of one district. A street appears at both ends. The number of "
-                        "neighbours here is its degree.",
-                        910, 433, 298, 19, TextMuted);
         }
         else if (game.cursor == 2)
         {
@@ -180,33 +223,29 @@ void DrawStatePanel(const AlgorithmState *s)
                     t += to_string(n) + "     ";
                 line(t, TextMain);
             }
-            DrawWrapped("A 1 means a direct street. A 0 means no connection.", 910, 459, 295, 19, TextMuted);
         }
         else
         {
             line("Edge list", Gold);
             for (auto e : graph.edges())
                 line("E" + to_string(e.id) + "       " + to_string(e.from) + "  -  " + to_string(e.to), TextMain);
-            DrawWrapped("Each row is one street between two districts.", 910, 438, 290, 19, TextMuted);
         }
         return;
     }
     auto chips = [&](string title, const IDs &v) {
         line(title, TextMuted);
-        int x = 910;
+        string values;
         for (int i : v)
-        {
-            DrawRectangle(x, y, 40, 40, PanelLight);
-            DrawUIText(TextFormat("%d", i), x + 13, y + 7, 21, Blue);
-            x += 47;
-        }
-        y += 63;
+            values += to_string(i) + "    ";
+        line(values.empty() ? "Empty" : values, Blue);
     };
     if (mission == 1)
     {
         if (game.phase < 2)
         {
-            chips(game.phase ? "Stack   /   last stop on right" : "Queue   /   first out on left", s->frontier);
+            chips(game.phase && !game.depth.order.empty() ? "Stack   /   last stop on right"
+                                                          : "Queue   /   first out on left",
+                  s->frontier);
             chips("Visited", s->order);
         }
         else if (game.phase == 3)
@@ -217,10 +256,10 @@ void DrawStatePanel(const AlgorithmState *s)
                                : "Close the loop",
              Gold);
         if (!game.done())
-            DrawWrapped(game.next().hint.c_str(), 910, y, 294, 19, TextMuted);
+            DrawWrapped(game.next().hint.c_str(), 910, y, 294, 16, TextMuted);
         return;
     }
-    line(AlgorithmNames[mission], Gold);
+
     string note;
     switch (mission)
     {
@@ -230,26 +269,55 @@ void DrawStatePanel(const AlgorithmState *s)
             chips("Settled districts", s->order);
         else
         {
-            line(game.cursor == 0   ? "Pass 1   /   rebate"
-                 : game.cursor == 1 ? "Pass 2   /   compare"
-                                    : "Costs stable",
+            auto price = [](long long n) { return n == INF ? string("INF") : to_string(n); };
+            bool check = !game.done() && game.next().input == Input::Choice && !game.reviewing() &&
+                         game.cursor + 1 == game.checkpoints.size();
+            line(check                 ? "Extra scan from reachable stops"
+                 : game.bellFrame == 0 ? "Start at district 0"
+                                       : "Pass " + to_string(s->pass) + "    /    " + s->event,
                  Blue);
-            auto rebate = graph.edges()[game.decisions.front().item];
-            if (game.cursor == 0)
-                line(TextFormat("E%d    %d to %d     toll %d", rebate.id, rebate.from, rebate.to, rebate.weight),
-                     TextMain);
-            else if (game.cursor == 1)
+            if (check)
             {
-                for (int pass = 0; pass < 2; pass++)
+                DrawWrapped("A drop after V-1 passes proves a reachable negative cycle. Stable prices rule it out.",
+                            910, y, 302, 17, TextMain);
+                return;
+            }
+            string costs;
+            for (auto n : s->distance)
+                costs += price(n) + "    ";
+            line("Costs    " + costs, TextMain);
+            if ((game.reviewing() ||
+                 (!game.done() && game.next().after.event == "Pass complete" && s->event == "Relax")) &&
+                s->edge >= 0 && game.bellFrame > 0)
+            {
+                auto e = graph.edges()[s->edge];
+                auto &old = game.demo.states[game.bellFrame - 1].distance;
+                line(TextFormat("E%d    %d to %d    toll %d", e.id, e.from, e.to, e.weight), Gold);
+                if (old[e.from] == INF)
+                    line("Start is still unreachable.", TextMuted);
+                else
                 {
-                    string values = "Pass " + to_string(pass + 1) + "     ";
-                    for (auto value : game.decisions[pass].after.distance)
-                        values += to_string(value) + "   ";
-                    line(values, pass ? Blue : TextMain);
+                    line(price(old[e.from]) + " + (" + to_string(e.weight) + ") = " + price(old[e.from] + e.weight),
+                         TextMain);
+                    line(s->event == "Relax" ? "Lower cost: " + price(old[e.to]) + " to " + price(s->distance[e.to])
+                                             : "Keep " + price(old[e.to]) + "   /   no lower offer",
+                         Teal);
                 }
             }
-            else
-                line("No further drops", Teal);
+            else if (!game.reviewing() && s->event == "Pass complete")
+            {
+                string before;
+                for (auto n : game.prior)
+                    before += price(n) + "    ";
+                line("Before    " + before, TextMuted);
+            }
+            if (game.reviewing())
+            {
+                DrawWrapped(game.bellFrame ? "Another pass can carry a saving farther."
+                                           : "Start at 0. INF means no known route yet.",
+                            910, y, 298, 17, TextMuted);
+                return;
+            }
         }
         if (!s->path.empty())
             chips("Your route", s->path);
@@ -264,7 +332,9 @@ void DrawStatePanel(const AlgorithmState *s)
         chips("Connected streets", s->selected);
         if (mission == 4 && !game.done())
         {
-            auto e = graph.edges()[game.next().after.edge];
+            auto e = graph.edges()[game.available.front()];
+            if (game.candidate >= 0)
+                e = graph.edges()[game.candidate];
             line("E" + to_string(e.id) + "     " + to_string(e.from) + " to " + to_string(e.to) + "     cost " +
                      to_string(e.weight),
                  Gold);
@@ -334,6 +404,6 @@ void DrawStatePanel(const AlgorithmState *s)
         break;
     }
     if (!note.empty())
-        DrawWrapped(note.c_str(), 910, y + 4, 301, 19, TextMuted);
+        DrawWrapped(note.c_str(), 910, y + 4, 301, 16, TextMuted);
 }
 } // namespace GUI

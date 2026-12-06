@@ -1,4 +1,5 @@
 #include "AppState.h"
+#include "Map.h"
 #include <algorithm>
 #include <cmath>
 using namespace std;
@@ -20,7 +21,12 @@ Vector2 badge(int id)
     auto e = graph.edges()[id];
     auto a = node(e.from), b = node(e.to);
     float t = (a.y != b.y && a.x != b.x && e.from > 0 && e.to != 5) ? .30f : .5f;
-    return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
+    Vector2 centre{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
+    if (a.x == b.x)
+        centre.x += a.x < 500 ? -62.f : 62.f;
+    else
+        centre.y += (a.x != b.x && a.y != b.y && e.from > 0 && e.to != 5 ? a.y > b.y : a.y + b.y > 676) ? 38.f : -38.f;
+    return centre;
 }
 void SelectGraphItem()
 {
@@ -52,6 +58,14 @@ void DrawGraph(const AlgorithmState *s)
     bool play = !showingDemo && !game.done();
     auto type = play ? game.next().input : Input::Choice;
     int reveal = play && game.help == 3 ? game.suggestion() : -1;
+    struct Sign
+    {
+        Vector2 point;
+        Color color;
+        string text;
+        bool active;
+    };
+    vector<Sign> signs;
     for (auto e : graph.edges())
     {
         auto a = node(e.from), b = node(e.to), p = badge(e.id);
@@ -62,7 +76,8 @@ void DrawGraph(const AlgorithmState *s)
         for (size_t j = 1; j < s->path.size(); j++)
             if ((s->path[j - 1] == e.from && s->path[j] == e.to) || (s->path[j - 1] == e.to && s->path[j] == e.from))
                 used = true;
-        bool active = (mission == 5 && play && has(game.available, e.id)) ||
+        bool active = (mission == 4 && play && type == Input::Edge && has(game.available, e.id)) ||
+                      (mission == 5 && play && has(game.available, e.id)) ||
                       (e.id == s->edge && (!play || mission != 5)) || (type == Input::Edge && reveal == e.id);
         bool off = play && (game.removed == e.from || game.removed == e.to || game.road == e.id);
         bool conflict = play && mission == 7 && game.wrong &&
@@ -74,8 +89,8 @@ void DrawGraph(const AlgorithmState *s)
             for (int k = 0; k < len; k += 20)
                 DrawLineEx({a.x + k * dx, a.y + k * dy}, {a.x + (k + 9) * dx, a.y + (k + 9) * dy}, 2, c);
         }
-        else
-            DrawLineEx(a, b, used || active ? 6.f : 3.f, c);
+        else if (used || active)
+            DrawLineEx(a, b, 5.f, c);
         if (progress < 1)
         {
             bool connected = has(s->selected, e.id) && !has(beforeAction.selected, e.id);
@@ -113,6 +128,8 @@ void DrawGraph(const AlgorithmState *s)
         }
         if (e.directed)
         {
+            if (!active && !used && !off)
+                c = TextMain;
             Vector2 tip{b.x - dx * 43, b.y - dy * 43};
             for (int sign : {-1, 1})
                 DrawLineEx(tip, {tip.x - 14 * dx + sign * 8 * dy, tip.y - 14 * dy - sign * 8 * dx}, 4, c);
@@ -132,10 +149,7 @@ void DrawGraph(const AlgorithmState *s)
                 c = Red;
             if (type == Input::Edge && CheckCollisionPointRec(GetMousePosition(), {p.x - 33, p.y - 15, 66, 30}))
                 c = TextMain;
-            Rectangle box{p.x - 33, p.y - 15, 66, 30};
-            DrawRectangleRounded(box, .32f, 6, Background);
-            DrawRectangleRoundedLinesEx(box, .32f, 6, active ? 3.f : 1.f, c);
-            DrawUIText(t.c_str(), int(p.x - MeasureUIText(t.c_str(), 16) / 2), int(p.y - 10), 16, TextMain);
+            signs.push_back({p, c, t, active});
         }
     }
     for (auto v : graph.vertices())
@@ -164,11 +178,12 @@ void DrawGraph(const AlgorithmState *s)
             (priceChange || assigned || current || ready && !has(beforeAction.frontier, i) || game.removed == i))
             DrawRing(p, 39 + ease * 19, 43 + ease * 19, 0, 360, 60, Fade(game.removed == i ? Red : Gold, 1 - progress));
         DrawCircle(x, y, 38, Background);
-        DrawCircle(x, y, 32, lit ? Gold : PanelLight);
+        DrawRectangleRounded({p.x - 28, p.y - 23, 56, 52}, .32f, 5, Map::colors.curb);
+        DrawRectangleRounded({p.x - 28, p.y - 27, 56, 52}, .32f, 5, lit ? Gold : PanelLight);
         DrawRing(p, 31, ready || current || lit ? 35.f : 33.f, 0, 360, 64, rim);
         if (ready || lit || CheckCollisionPointCircle(GetMousePosition(), p, 35))
             DrawRing(p, 38, 40, 0, 360, 64, lit ? Gold : Blue);
-        DrawUIText(TextFormat("%d", i), x - 8, y - 17, 28, lit ? Background : TextMain);
+
         string tag = wrong                         ? "RETRY"
                      : (play && game.removed == i) ? "OFF"
                      : lit                         ? "NEXT"
@@ -184,9 +199,6 @@ void DrawGraph(const AlgorithmState *s)
             tag = "Group " + to_string(s->component[i] + 1);
         if (mission == 8 && play && !game.groups.empty() && game.removed != i)
             tag = "Group " + to_string(game.groups[i] + 1);
-        if (mission == 3 && play && game.cursor == 1 && game.decisions[0].after.distance[i] != INF &&
-            i == graph.edges()[game.decisions[0].item].to)
-            tag = to_string(game.prior[i]) + " to " + to_string(s->distance[i]);
         if (mission == 6)
             tag = string(taskNames[i]) + (ready ? "  /  OPEN" : seen ? "  /  DONE" : "  /  WAIT");
         if (mission == 9 && play && has(s->path, i))
@@ -207,8 +219,28 @@ void DrawGraph(const AlgorithmState *s)
         }
         if (mission != 6 &&
             (i == 0 || i == graph.size() - 1 && mission != 0 && mission != 4 && mission != 5 && mission != 6))
-            DrawUIText(i ? "AIRFIELD" : "VAULT", i && graph.size() == 5 ? x + 44 : x - 31,
-                       i && graph.size() == 5 ? y - 9 : y - 62, 15, TextMuted);
+        {
+            int tx = i && graph.size() == 5 ? x + 44 : x - 31, ty = i && graph.size() == 5 ? y - 9 : y - 62;
+            DrawRectangle(tx - 4, ty - 1, i ? 76 : 58, 21, Panel);
+            DrawUIText(i ? "AIRFIELD" : "VAULT", tx, ty, 15, TextMain);
+        }
+    }
+    Map::character();
+    // Numbers stay readable even when the courier crosses a checkpoint.
+    for (auto v : graph.vertices())
+    {
+        auto p = node(v.id);
+        bool lit = play && type != Input::Group && type != Input::Choice && type != Input::Dispatch &&
+                   type != Input::Edge && reveal == v.id;
+        DrawUIText(TextFormat("%d", v.id), int(p.x) - 8, int(p.y) - 17, 28, lit ? Background : TextMain);
+    }
+    for (const auto &sign : signs)
+    {
+        auto p = sign.point;
+        Rectangle box{p.x - 33, p.y - 15, 66, 30};
+        DrawRectangleRounded(box, .32f, 6, Background);
+        DrawRectangleRoundedLinesEx(box, .32f, 6, sign.active ? 3.f : 1.f, sign.color);
+        DrawUIText(sign.text.c_str(), int(p.x - MeasureUIText(sign.text.c_str(), 16) / 2), int(p.y - 10), 16, TextMain);
     }
 }
 } // namespace GUI

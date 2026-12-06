@@ -32,9 +32,13 @@ void Attempt::add(string p, string h, vector<string> labels, int answer, const A
 }
 void Attempt::open(int index, int start)
 {
+    openGraph(index, referenceGraph(index + 1), start);
+}
+void Attempt::openGraph(int index, Graph input, int start)
+{
     *this = Attempt();
     level = index;
-    graph = referenceGraph(index + 1);
+    graph = std::move(input);
     build(start);
 }
 void Attempt::build(int start)
@@ -124,10 +128,12 @@ void Attempt::traversal()
         add("Follow a street to a new district.",
             "Go deeper until you run out of streets. Then return to the last fork.", vertices, -1, {}, Input::Vertex,
             1);
-    add("Tap a district outside the Vault network.", "Look for a group with no road back to 0.", vertices, -1, {},
-        Input::Vertex, 2);
-    add("Trace a loop from 0 back to 0.", "Take at least three different streets. Do not turn straight back.", vertices,
-        -1, {}, Input::Vertex, 3);
+    for (int i = 1; i < demo.components; i++)
+        add("Tap a district in another unscanned group.", "Look for a group with no road back to 0.", vertices, -1, {},
+            Input::Vertex, 2);
+    if (demo.cycle)
+        add("Trace a loop from 0 back to 0.", "Take at least three different streets. Do not turn straight back.",
+            vertices, -1, {}, Input::Vertex, 3);
     for (auto r : {&breadth, &depth})
     {
         r->parent.assign(graph.size(), -1);
@@ -148,56 +154,112 @@ void Attempt::routes()
 {
     demo = level == 2 ? dijkstra(graph, 0) : bellmanFord(graph, 0);
     view = demo.states.front();
-    budget = level == 2 ? int((3 * demo.distance.back() + 1) / 2 + 2) : 11;
-    // Let the trace do the routine comparisons. Pause on the key choices.
     if (level == 2)
     {
-        for (auto &s : demo.states)
-        {
-            if (s.event == "Settle")
-                add("Tap the unvisited district with the lowest cost.",
-                    "Start at 0. A question mark means no route is known yet.", numbers(graph.size()), s.vertex, s,
-                    Input::Vertex);
-            else if (s.event == "Relax" && !decisions.empty())
-                decisions.back().after = s;
-        }
+        if (demo.distance.back() == INF)
+            throw invalid_argument("Route mission needs a reachable airfield");
+        budget = int((3 * demo.distance.back() + 1) / 2 + 2);
+        static_cast<AlgorithmState &>(player) = view;
+        cheapestVertices();
+        for (size_t i = 0; i < demo.order.size(); i++)
+            add("Tap an unsettled district with the lowest cost.",
+                "Ignore settled districts and unknown costs. Equal lowest prices are both valid.",
+                numbers(graph.size()), -1, {}, Input::Vertex);
     }
     else
     {
-        for (auto &s : demo.states)
+        budget = 11;
+        // Pause before one useful relaxation, then compare complete passes.
+        int focus = -1, first = -1, last = -1;
+        for (int i = 1; i < (int)demo.states.size(); i++)
+        {
+            auto &s = demo.states[i];
+            if (s.event == "Relax" && s.pass == 1 && (focus < 0 || graph.edges()[s.edge].weight < 0))
+                focus = i;
             if (s.event == "Pass complete")
             {
-                if (s.pass == 1)
-                {
-                    for (auto &step : demo.states)
-                        if (step.event == "Relax" && graph.edges()[step.edge].weight < 0)
-                        {
-                            auto e = graph.edges()[step.edge];
-                            auto old = demo.states[&step - demo.states.data() - 1];
-                            view = old;
-                            prior = old.distance;
-                            view.edge = e.id;
-                            add("Pass 1   /   Does the rebate on E" + to_string(e.id) + " lower the cost to " +
-                                    to_string(e.to) + "?",
-                                "Add the negative toll to the starting cost. Compare that sum with the old destination "
-                                "cost.",
-                                {"Keep", "Update"}, step.distance[e.to] < old.distance[e.to], s, Input::Choice, e.id);
-                            break;
-                        }
-                }
-                else
-                    add("Pass " + to_string(s.pass) + "   /   Did any cost fall this time?",
-                        "Compare the two sweeps. An unchanged pass means prices have settled.", {"No", "Yes"},
-                        s.distance != decisions.back().after.distance, s);
+                if (first < 0)
+                    first = i;
+                last = i;
             }
-        add("Can we keep lowering the cost by going in circles?",
-            "A negative street is fine. A repeatable trip that saves money every lap is a negative cycle.",
-            {"No", "Yes"}, demo.cycle, demo);
+        }
+        if (focus > 0)
+        {
+            auto &s = demo.states[focus];
+            auto e = graph.edges()[s.edge];
+            checkpoints.push_back(focus - 1);
+            add("Pass 1   /   Can E" + to_string(e.id) + " lower the cost to " + to_string(s.vertex) + "?",
+                "Add the toll to the starting price. Update only if the result is lower.", {"Keep", "Update"}, 1, s,
+                Input::Choice, e.id);
+        }
+        if (last > first && first >= 0)
+        {
+            auto &s = demo.states[last];
+            int previous = last - 1;
+            while (previous > first && demo.states[previous].event != "Pass complete")
+                --previous;
+            prior = demo.states[previous].distance;
+            checkpoints.push_back(last);
+            add("Pass " + to_string(s.pass) + "   /   Did any cost fall this time?",
+                "Compare the prices before and after this pass.", {"No", "Yes"}, prior != s.distance, s);
+        }
+        checkpoints.push_back((int)demo.states.size() - 1);
+        add("Is there a negative cycle reachable from 0?",
+            "After V-1 passes, a further drop on a reachable street proves a negative cycle.", {"No", "Yes"},
+            demo.cycle, demo);
+        if (demo.cycle)
+            return;
     }
     route = {0};
-    add("Trace the escape route. Tap the next district toward 4.",
-        "Follow a directed street. Trace predecessors backwards first for the cheapest path.", numbers(graph.size()),
-        -1, demo, Input::Route);
+    add("Trace the escape route. Tap the next district toward " + to_string(graph.size() - 1) + ".",
+        "Use the arrows. Work back from the airfield using the parents in Details.", numbers(graph.size()), -1, demo,
+        Input::Route);
+}
+void Attempt::cheapestVertices()
+{
+    available.clear();
+    long long best = INF;
+    for (int v = 0; v < graph.size(); ++v)
+    {
+        auto costHere = player.distance[v];
+        if (costHere == INF || has(player.order, v))
+            continue;
+        if (costHere < best)
+        {
+            available.clear();
+            best = costHere;
+        }
+        if (costHere == best)
+            available.push_back(v);
+    }
+}
+void Attempt::offerStreet(int edge)
+{
+    if (view.frontier.empty() || player.selected.size() + 1 == graph.vertices().size())
+    {
+        view.edge = -1;
+        candidate = -1;
+        available.clear();
+        return;
+    }
+    available.clear();
+    int price = graph.edges()[view.frontier.front()].weight;
+    for (int id : view.frontier)
+        if (graph.edges()[id].weight == price)
+            available.push_back(id);
+    if (edge < 0 && available.size() > 1)
+    {
+        candidate = view.edge = -1;
+        add("Choose any remaining street costing " + to_string(price) + ".",
+            "Compare the costs after the slash. Any cheapest street can go first.",
+            numbers((int)graph.edges().size(), "E"), -1, view, Input::Edge);
+        return;
+    }
+    candidate = view.edge = edge < 0 ? available.front() : edge;
+    auto e = graph.edges()[candidate];
+    bool join = sets.root(e.from) != sets.root(e.to);
+    add("E" + to_string(candidate) + "   /   Connect two groups or skip a loop?",
+        "Connect different groups. Skip a street if its ends already share a group.", {"Skip", "Connect"}, join, view);
 }
 void Attempt::trees(int start)
 {
@@ -210,26 +272,17 @@ void Attempt::trees(int start)
     }
     view = demo.states.front();
     auto edges = numbers((int)graph.edges().size(), "E");
+    if (level == 4)
+    {
+        sets = UnionFind(graph.size());
+        offerStreet();
+        return;
+    }
     for (auto &s : demo.states)
         if (s.edge >= 0)
-        {
-            if (level == 4)
-            {
-                add("E" + to_string(s.edge) + "   /   Connect two groups or skip a loop?",
-                    "Connect different group numbers. Skip streets inside one group.", {"Skip", "Connect"},
-                    s.event == "Accept", s);
-                if (s.selected.size() == graph.vertices().size() - 1)
-                    break;
-            }
-            else
-                add("Tap a cheapest street to a new district.",
-                    "One end must be powered and the other dark. Compare the crossing costs.", edges, -1, s,
-                    Input::Edge);
-        }
-    if (level == 5)
-        crossing();
-    else
-        view.edge = next().after.edge;
+            add("Tap a cheapest street to a new district.",
+                "One end must be powered and the other dark. Compare the crossing costs.", edges, -1, s, Input::Edge);
+    crossing();
 }
 void Attempt::crossing()
 {
@@ -489,7 +542,7 @@ bool Attempt::submit(int x)
     if (d.input == Input::Start)
     {
         int count = hints;
-        open(level, x);
+        openGraph(level, graph, x);
         hints = count;
         feedback = "Start chosen. Grow the tree across its boundary.";
         return true;
@@ -500,6 +553,82 @@ bool Attempt::submit(int x)
     {
         if (!explore(x))
             return reject(d.hint);
+        return true;
+    }
+    if (level == 2 && d.input == Input::Vertex)
+    {
+        if (has(player.order, x))
+            return reject("Already settled. Choose a district outside the settled set.");
+        if (!has(available, x))
+            return reject("A lower known cost is available. Unknown prices cannot be settled.");
+        player.order.push_back(x);
+        player.vertex = x;
+        player.edge = -1;
+        player.event = "Settled";
+        feedback = "Settled " + to_string(x) + " at cost " + to_string(player.distance[x]) + ".";
+        for (auto arc : graph.neighbors(x))
+        {
+            long long price = player.distance[x] + graph.edges()[arc.id].weight;
+            if (price >= player.distance[arc.to])
+                continue;
+            player.distance[arc.to] = price;
+            player.parent[arc.to] = x;
+            player.parentEdge[arc.to] = arc.id;
+            player.edge = arc.id;
+            feedback += " " + to_string(arc.to) + " now costs " + to_string(price) + ".";
+        }
+        cheapestVertices();
+        view = player;
+        cursor++;
+        if (next().input == Input::Route)
+            view.path = route;
+        wrong = false;
+        help = retries = 0;
+        bad = -1;
+        guidance.clear();
+        return true;
+    }
+    if (level == 4)
+    {
+        if (d.input == Input::Edge)
+        {
+            if (!has(available, x))
+                return reject("Choose an unused street with the lowest remaining cost.");
+            cursor++;
+            offerStreet(x);
+            feedback = "Compare the group numbers at the two ends.";
+        }
+        else
+        {
+            auto e = graph.edges()[candidate];
+            bool join = sets.root(e.from) != sets.root(e.to);
+            if (x != int(join))
+                return reject(join ? "These groups are separate. Connect them."
+                                   : "These districts already share a group. Skip this loop.");
+            if (join)
+            {
+                sets.join(e.from, e.to);
+                player.selected.push_back(e.id);
+                player.total += e.weight;
+            }
+            else
+                player.rejected.push_back(e.id);
+            view.frontier.erase(find(view.frontier.begin(), view.frontier.end(), e.id));
+            for (int v = 0; v < graph.size(); v++)
+                view.component[v] = sets.root(v);
+            view.selected = player.selected;
+            view.rejected = player.rejected;
+            view.total = player.total;
+            view.event = join ? "Connected" : "Cycle skipped";
+            feedback = join ? "Joined the groups. The new links share a root."
+                            : "Skipped. The endpoints were already connected.";
+            cursor++;
+            offerStreet();
+        }
+        wrong = false;
+        help = retries = 0;
+        bad = -1;
+        guidance.clear();
         return true;
     }
     if (d.input == Input::Schedule)
@@ -569,8 +698,6 @@ bool Attempt::submit(int x)
                              "Each undirected street appears once. There are five."};
         feedback = string("Correct. ") + why[cursor];
     }
-    if (level == 4 && x)
-        player.selected.push_back(d.after.edge);
     if (level == 5)
         player.selected.push_back(x);
     answers.push_back(x);
@@ -588,32 +715,20 @@ bool Attempt::submit(int x)
     else
         view = d.after;
     cursor++;
-    if (level == 4)
-    {
-        feedback = x ? "Connected. These districts now share a group."
-                     : "Skipped. Another street inside one group would create a loop.";
-        if (!done())
-            view.edge = next().after.edge;
-        else
-            view.edge = -1;
-    }
     if (level == 8)
         feedback = "Removal splits the network. Dashed streets are offline for this test only.";
-    if (level == 2)
-    {
-        feedback = "Settled " + to_string(x) + ". ";
-        string changed;
-        auto &old = cursor == 1 ? demo.states.front() : decisions[cursor - 2].after;
-        for (int i = 0; i < graph.size(); i++)
-            if (old.distance[i] > view.distance[i])
-                changed += " " + to_string(i) + " now costs " + to_string(view.distance[i]) + ".";
-        feedback += changed.empty() ? "No cheaper connections." : changed;
-        view.vertex = x;
-    }
     if (level == 3)
-        feedback = cursor == 1   ? "The rebate lowers the total. Pass 1 updated the cost labels."
-                   : cursor == 2 ? "No further changes in pass 2. The costs are stable."
-                                 : "No reachable negative cycle. Build your route.";
+    {
+        bellFrame = checkpoints.at(cursor - 1) + (d.item >= 0);
+        if (d.item >= 0)
+            feedback = "A cheaper route replaces the old price. Continue the sweep.";
+        else if (d.after.event == "Pass complete")
+            feedback = x ? "Prices fell. Check whether another pass can still improve them."
+                         : "No changes. One last scan checks for a reachable negative cycle.";
+        else
+            feedback = x ? "A reachable negative cycle prevents a finite minimum."
+                         : "No reachable negative cycle. Now trace your route.";
+    }
     if (level == 6)
         feedback = "Task " + to_string(x) + " done. A task opens when its last dependency clears.";
     if (level == 7)
@@ -625,7 +740,7 @@ bool Attempt::submit(int x)
         view.points = player.points;
         view.bridges = player.bridges;
     }
-    if (level == 4 || level == 5)
+    if (level == 5)
     {
         player.total = 0;
         for (int id : player.selected)
@@ -650,9 +765,14 @@ bool Attempt::valid() const
         return true;
     case 1:
         return Validator::traversal(graph, 0, breadth, true) && Validator::traversal(graph, 0, depth, false) &&
-               Validator::districts(graph, player) && loop.size() >= 4 && loop.front() == loop.back();
+               Validator::districts(graph, player) &&
+               (!demo.cycle || (loop.size() >= 4 && loop.front() == loop.back()));
     case 2:
+        return Validator::shortest(graph, 0, player) && player.distance == demo.distance &&
+               Validator::routeCost(graph, route, cost) && cost >= player.distance.back();
     case 3:
+        if (demo.cycle)
+            return Validator::shortest(graph, 0, demo);
         return !demo.cycle && Validator::shortest(graph, 0, demo) && Validator::routeCost(graph, route, cost) &&
                cost >= demo.distance.back();
     case 4:
@@ -728,9 +848,10 @@ bool Attempt::explore(int x)
         cursor++;
         if (phase == 0)
         {
-            for (int v : r.frontier)
-                if (r.parent[v] == r.parent[r.frontier.front()])
-                    available.push_back(v);
+            if (!r.frontier.empty())
+                for (int v : r.frontier)
+                    if (r.parent[v] == r.parent[r.frontier.front()])
+                        available.push_back(v);
             feedback = "Scanned " + to_string(x) + ". New neighbours join the back of the queue.";
         }
         else
@@ -758,32 +879,49 @@ bool Attempt::explore(int x)
             phase++;
             if (phase == 1)
             {
-                view = {};
+                view = breadth;
                 available = {0};
-                feedback = "Nearby sweep complete. Start again at 0 and follow one path deeply.";
+                feedback = "BFS complete. Queue empty. Start DFS at 0.";
             }
             else
             {
                 for (int v = 0; v < graph.size(); v++)
                     if (!has(breadth.order, v))
                         available.push_back(v);
-                feedback = "Two districts are out of reach. Find the separate network.";
+                player.component.assign(graph.size(), -1);
+                for (int v : breadth.order)
+                    player.component[v] = 0;
+                player.components = 1;
+                feedback = "DFS complete. Look for an unvisited group.";
+                if (available.empty() && demo.cycle)
+                {
+                    phase = 3;
+                    loop = {0};
+                    for (auto e : graph.neighbors(0))
+                        available.push_back(e.to);
+                }
             }
         }
         return true;
     }
     if (phase == 2)
     {
-        player.component.assign(graph.size(), 0);
-        for (int v : available)
-            player.component[v] = 1;
         available.clear();
-        player.components = 2;
+        for (int v = 0; v < graph.size(); v++)
+        {
+            if (demo.component[v] == demo.component[x])
+                player.component[v] = player.components;
+            if (player.component[v] < 0)
+                available.push_back(v);
+        }
+        player.components++;
         view.component = player.component;
-        phase++;
         cursor++;
+        if (!available.empty() || done())
+            return true;
+        phase++;
         loop = {0};
-        feedback = "Two connected groups. Start a loop at 0 and trace it back home.";
+        feedback = "Groups found. Start a loop at 0 and trace it back home.";
     }
     else
     {
@@ -813,6 +951,8 @@ int Attempt::suggestion() const
     if (level == 9 && d.input == Input::Vertex)
         return available.front();
     if (level == 1 || d.input == Input::Edge && level == 5)
+        return available.front();
+    if ((level == 2 && d.input == Input::Vertex) || (level == 4 && d.input == Input::Edge))
         return available.front();
     if (d.input == Input::Start)
         return 0;
@@ -896,6 +1036,11 @@ void Attempt::hint()
         why = cursor == 0   ? "The rebate reduces the cost to 2."
               : cursor == 1 ? "The second pass keeps every cost."
                             : "Stable costs rule out a reachable negative cycle.";
+    }
+    else if (level == 4 && d.input == Input::Edge)
+    {
+        clue = "Compare the remaining weights.";
+        why = "This street shares the lowest cost.";
     }
     else if (level == 4)
     {

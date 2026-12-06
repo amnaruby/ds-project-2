@@ -1,5 +1,5 @@
 #pragma once
-#include "../backend/AlgorithmState.h"
+#include "../backend/GraphAlgorithms.h"
 enum class Input
 {
     Choice,
@@ -41,6 +41,22 @@ struct Attempt
     void hint();
     bool explore(int x);
     void open(int index, int start = -1);
+    void openGraph(int index, Graph input, int start = -1);
+    std::vector<int> checkpoints;
+    int bellFrame = 0;
+    bool reviewing() const
+    {
+        return level == 3 && cursor < checkpoints.size() && bellFrame < checkpoints[cursor];
+    }
+    void advanceReview(bool skip = false)
+    {
+        if (reviewing())
+        {
+            bellFrame = skip ? checkpoints[cursor] : bellFrame + 1;
+            view = demo.states.at(bellFrame);
+        }
+    }
+    int candidate = -1;
     bool submit(int choice);
     bool done() const
     {
@@ -64,6 +80,9 @@ struct Attempt
     void traversal();
     void routes();
     void trees(int start);
+    GraphAlgorithms::UnionFind sets;
+    void offerStreet(int edge = -1);
+    void cheapestVertices();
     void network();
     void crossing();
     void search();

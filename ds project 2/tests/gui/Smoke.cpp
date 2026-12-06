@@ -1,3 +1,4 @@
+#include "../../GUI/Map.h"
 // Built only with /p:GameSmoke=true. Inject button coordinates at the UI hit-test boundary.
 #include "../../GUI/AppState.h"
 #include "../../backend/Validator.h"
@@ -68,19 +69,24 @@ int main(int argc, char **argv)
         return 4;
     std::filesystem::current_path("../..");
     InitializeUI();
+    if (!GUI::Map::ready())
+    {
+        std::cerr << "Character missing";
+        return 8;
+    }
     campaign.load(Campaign::location());
     try
     {
         draw();
         draw();
         TakeScreenshot("menu.png");
-        draw(940, 520);
+        draw(940, 465);
         draw();
         draw();
         TakeScreenshot("manual.png");
         expect(page == 2, "instructions");
         draw(100, 670);
-        draw(940, 440);
+        draw(940, 400);
         draw();
         draw();
         TakeScreenshot("campaign.png");
@@ -171,9 +177,52 @@ int main(int argc, char **argv)
                     expect(game.walk == IDs{0}, "undo on map");
                     draw(395, 750);
                 }
+                for (auto e : graph.edges())
+                {
+                    auto a = badge(e.id);
+                    for (auto other : graph.edges())
+                        if (e.id < other.id)
+                        {
+                            auto b = badge(other.id);
+                            expect(!CheckCollisionRecs({a.x - 34, a.y - 21, 68, 42}, {b.x - 34, b.y - 21, 68, 42}),
+                                   "street hit boxes overlap");
+                        }
+                }
+                if (i == 2)
+                {
+                    play(4);
+                    expect(!Map::moving() && Map::destination() == 0, "invalid action moved courier");
+                    draw(395, 750);
+                    play(0);
+                    play(2);
+                    expect(Map::moving() && Map::destination() == 2, "courier should walk to district 2");
+                    double start = GetTime();
+                    bool captured = false;
+                    while (Map::moving() && GetTime() - start < 4)
+                    {
+                        draw();
+                        if (!captured && GetTime() - start > .55)
+                        {
+                            TakeScreenshot("walking.png");
+                            captured = true;
+                        }
+                    }
+                    expect(!Map::moving() && Map::destination() == 2, "courier did not arrive");
+                    draw(395, 750);
+                    expect(!Map::moving() && Map::destination() == 0, "restart must reset courier");
+                }
                 int count = 0;
                 while (!game.done() && count++ < 60)
                 {
+                    if (game.reviewing())
+                    {
+                        draw();
+                        draw();
+                        if (game.bellFrame == 3)
+                            TakeScreenshot("relax.png");
+                        draw(100, 670);
+                        continue;
+                    }
                     auto d = game.next();
                     int x = game.suggestion();
                     if (d.input == Input::Start)
