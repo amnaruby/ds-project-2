@@ -7,15 +7,15 @@ namespace GUI
 
         if (hasCustomBg)
         {
-            DrawRectangle(0, 0, ScreenWidth, ScreenHeight, { 12, 14, 22, 110 });
-            DrawRectangle(0, 0, ScreenWidth, 104, { 15, 18, 26, 200 });
+            DrawRectangle(0, 0, ScreenWidth, ScreenHeight, Fade(Background,.72f));
+            DrawRectangle(0, 0, ScreenWidth, 104, Background);
         }
 
         DrawHeader();
 
         if (hasCustomBg)
         {
-            DrawRectangleRounded({ 36.0f, 124.0f, 265.0f, 54.0f }, 0.12f, 6, { 18, 22, 32, 215 });
+            DrawRectangleRounded({ 36.0f, 124.0f, 265.0f, 54.0f }, 0.12f, 6, Panel);
         }
 
         DrawUIText("Field manual", 48, 133, 36, TextMain);
@@ -37,16 +37,16 @@ namespace GUI
         {
             int x = 48 + 604 * (i % 2), y = 200 + 144 * (i / 2);
             Rectangle card = { (float)x, (float)y, 578.0f, 130.0f };
-            Color cardFill = hasCustomBg ? Color{ 20, 24, 34, 225 } : Panel;
+            Color cardFill = Panel;
 
             DrawRectangleRounded(card, 0.08f, 6, cardFill);
             if (hasCustomBg)
             {
-                DrawRectangleRoundedLinesEx(card, 0.08f, 6, 1.0f, { 60, 70, 88, 210 });
+                DrawRectangleRoundedLinesEx(card, 0.08f, 6, 1.0f, PanelLight);
             }
             DrawRectangle(x, y, 578, 3, Gold);
             DrawUIText(TextFormat("0%d    %s", i + 1, names[i]), x + 20, y + 13, 22, Gold);
-            DrawWrapped(text[i], x + 20, y + 47, 535, 18, TextMain);
+            FitParagraph(text[i],x+20,y+45,535,78,20, TextMain);
         }
 
         if (Clicked(Button(48, 650, 180, 50, "Back", PanelLight)))

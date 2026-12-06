@@ -53,8 +53,9 @@ void DrawResult()
     DrawHeader();
     Grid(40, 120, 1198, 602);
     DrawRectangle(66, 164, 794, 489, Panel);
+    DrawRectangle(80, 180, 766, 460, Background);
     DrawRectangle(66, 164, 794, 5, passed ? Gold : Red);
-    DrawUIText(passed ? "ACCESS GRANTED" : "ACCESS DENIED", 97, 198, 18, passed ? Gold : Red);
+    DrawUIText(passed ? "ACCESS GRANTED" : "ACCESS DENIED", 97, 198, 21, passed ? Teal : Red);
     DrawUIText(MissionNames[mission], 95, 232, 37, TextMain);
     for (int i = 0; i < 3; i++)
     {
@@ -77,7 +78,7 @@ void DrawResult()
                          : stars == 2  ? "Within 125% of the cheapest route, with at most one error."
                          : game.budget ? "Valid escape, outside the two-star requirements."
                                        : "Mission cleared. Try a clean run for three stars.";
-    DrawWrapped(reason, 98, 371, 723, 21, TextMain);
+    FitParagraph(reason, 98, 365, 723, 49, 22, TextMain);
     if (game.budget)
     {
         long long best = game.demo.distance.back();
@@ -103,13 +104,13 @@ void DrawResult()
     else
     {
         DrawUIText("YOUR RUN", 98, 418, 16, Gold);
-        DrawWrapped(actual().c_str(), 98, 442, 728, 20, TextMain);
+        FitParagraph(actual().c_str(), 98, 442, 728, 50, 22, TextMain);
         DrawLine(98, 496, 823, 496, PanelLight);
         DrawUIText(game.budget    ? "CHEAPEST ROUTE"
                    : mission == 9 ? "MAXIMUM FLOW"
                                   : "ONE VALID EXAMPLE",
                    98, 511, 16, Blue);
-        DrawWrapped(comparison().c_str(), 98, 539, 725, 19, TextMain);
+        FitParagraph(comparison().c_str(), 98, 539, 725, 57, 21, TextMain);
     }
     if (saveError)
         DrawUIText("Could not save. Progress is available only in this session.", 98, 599, 18, Red);

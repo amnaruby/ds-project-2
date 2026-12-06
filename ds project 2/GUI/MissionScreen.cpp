@@ -64,9 +64,9 @@ void DrawBriefing()
     DrawWrapped(b.story, 126, 287, 990, 24, TextMain);
     DrawLine(126, 372, 1150, 372, PanelLight);
     DrawUIText("YOUR MOVE", 126, 401, 18, Gold);
-    DrawWrapped(b.move, 126, 438, 465, 21, TextMain);
-    DrawUIText(AlgorithmNames[mission], 655, 401, 19, Blue);
-    DrawWrapped(b.lesson, 655, 438, 486, 21, TextMain);
+    FitParagraph(b.move, 126, 438, 465, 144, 23, TextMain);
+    DrawUIText(AlgorithmNames[mission], 655, 401, 20, TextMuted);
+    FitParagraph(b.lesson, 655, 438, 486, 144, 23, TextMain);
     if (Clicked(Button(126, 594, 189, 53, "Campaign", PanelLight)))
         page = 1;
     if (Clicked(Button(880, 594, 260, 53, "Start mission", Gold)))
@@ -97,14 +97,14 @@ void DrawMission()
         return;
     }
     DrawUIText(TextFormat("ACT %02d   /   %d.%d", mission / 2 + 1, mission / 2 + 1, mission % 2 + 1), 42, 25, 17, Gold);
-    DrawUIText(MissionNames[mission], 42, 48, 34, TextMain);
-    DrawWrapped(objective[mission], 470, 33, 500, 21, TextMuted);
-    DrawUIText(TextFormat("Errors %d    Hints %d", game.mistakes, game.hints), 1020, 34, 18, TextMain);
+    FitText(MissionNames[mission], 42, 48, 413, 37, TextMain);
+    FitParagraph(objective[mission], 470, 24, 508, 82, 23, TextMuted);
+    DrawUIText(TextFormat("Errors %d    Hints %d", game.mistakes, game.hints), 1000, 30, 20, TextMain);
     if (game.budget)
-        DrawUIText(TextFormat("Heat  %d / %d", game.heat, game.budget), 1020, 63, 18, Gold);
+        DrawUIText(TextFormat("Heat  %d / %d", game.heat, game.budget), 1000, 63, 21, Gold);
     DrawRectangle(40, 115, 823, 482, Panel);
 
-    DrawUIText(showingDemo ? "PRACTICE   /   NO SCORE" : "FACILITY   /   LIVE MAP", 58, 128, 16, Blue);
+    DrawUIText(showingDemo ? "PRACTICE   /   NO SCORE" : "FACILITY   /   LIVE MAP", 58, 124, 19, TextMain);
     auto s = showingDemo ? &game.demo.states.at(frame) : &game.view;
     AlgorithmState display;
     if (mission == 3 && !showingDemo && !game.reviewing() && !game.done() && game.next().item >= 0 &&
@@ -125,13 +125,14 @@ void DrawMission()
                      : mission == 9 ? float(game.player.total) / game.demo.total
                                     : float(game.cursor) / game.decisions.size();
     if (!showingDemo && !game.done() && mission != 9 && mission != 5 && mission != 4)
-        DrawUIText(TextFormat("%d / %d", int(game.cursor + 1), int(game.decisions.size())), 780, 127, 16, TextMuted);
+        DrawUIText(TextFormat("%d / %d", int(game.cursor + 1), int(game.decisions.size())), 770, 124, 19, TextMuted);
     DrawRectangle(40, 598, 823, 4, PanelLight);
     DrawRectangle(40, 598, int(823 * fraction), 4, Gold);
+    DrawRectangleRounded({40, 606, 1201, 39}, .22f, 6, Gold);
     if (showingDemo)
     {
         DrawUIText(TextFormat("Event %d of %d    /    %s", frame + 1, (int)game.demo.states.size(), s->event.c_str()),
-                   48, 619, 22, Gold);
+                   56, 612, 23, Background);
         if (Clicked(Button(48, 658, 160, 42, "Resume", Blue)))
         {
             showingDemo = false;
@@ -142,7 +143,8 @@ void DrawMission()
     }
     else if (game.reviewing())
     {
-        DrawUIText("Follow each arrow. A lower cost can reach more districts on the next pass.", 44, 611, 21, TextMain);
+        DrawUIText("Follow each arrow. A lower cost can reach more districts on the next pass.", 56, 612, 23,
+                   Background);
         bool step = Clicked(Button(48, 650, 186, 49, "Next step", Gold));
         bool skip = Clicked(Button(252, 650, 215, 49, "Skip to question", PanelLight));
         if (step || skip)
@@ -158,7 +160,7 @@ void DrawMission()
         string prompt = game.done() ? "All actions complete. Check your work." : game.next().prompt;
         if (mission == 6 && !game.done())
             prompt = "Tap an open task. Its incoming arrows must all be cleared.";
-        DrawUIText(prompt.c_str(), 44, 611, 22, TextMain);
+        FitText(prompt.c_str(), 56, 611, 1164, 25, Background);
         if (!game.done())
         {
             auto &d = game.next();
@@ -177,7 +179,7 @@ void DrawMission()
             {
                 DrawUIText(d.input == Input::Edge ? "Click a street label on the map."
                                                   : "Click a numbered circle on the map.",
-                           48, 659, 20, Gold);
+                           54, 659, 23, TextMain);
                 SelectGraphItem();
                 int x = d.input == Input::Edge ? selectedEdge : selectedVertex;
                 if (x >= 0)
@@ -208,8 +210,9 @@ void DrawMission()
             message = "Start at the double ring around the Vault.";
         if (!message.empty())
         {
-            DrawRectangle(48, 512, 806, 79, Panel);
-            DrawWrapped(message.c_str(), 66, 525, 766, 19, game.wrong ? Map::colors.error : Gold);
+            DrawRectangle(48, 516, 806, 76, Background);
+            DrawRectangle(48, 516, 6, 76, game.wrong ? Red : Gold);
+            FitParagraph(message.c_str(), 68, 521, 775, 68, 22, game.wrong ? Red : TextMain);
         }
     }
     if (mission && Clicked(Button(48, 729, 154, 46, "Practice", PanelLight, mission != 0)) && mission)

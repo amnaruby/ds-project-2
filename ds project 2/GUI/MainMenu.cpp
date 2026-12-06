@@ -8,6 +8,7 @@ namespace GUI
 
         bool hasCustomBg = DrawMenuBackground();
 
+        if(hasCustomBg){DrawRectangleRounded({685,130,540,560},.08f,8,Panel);DrawRectangleRoundedLinesEx({685,130,540,560},.08f,8,2,Lavender);DrawRectangle(0,0,1280,101,Background);}
         if (!hasCustomBg)
         {
             Grid(0, 0, ScreenWidth, ScreenHeight);
@@ -19,8 +20,9 @@ namespace GUI
         DrawRectangle(42, 32, 6, 43, Gold);
         DrawUIText("VAULT HEIST", 65, 25, 29, TextMain);
         DrawUIText("THE ESCAPE NETWORK", 66, 60, 15, Gold);
-        DrawUIText("SECURE CHANNEL     /     VH-02", 968, 43, 16, Blue);
+        DrawUIText("SECURE CHANNEL     /     VH-02", 932, 43, 16, Blue);
 
+        DrawRectangle(168,720,340,34,Background);
         DrawUIText("SUBLEVEL 05   /   VAULT ACCESS", 188, 728, 14, TextMuted);
 
         int cleared = 0;
@@ -61,18 +63,19 @@ namespace GUI
             Rectangle hitBox = { (float)(frameCenterX - 150), y, 300.0f, 52.0f };
             bool isSelected = (selectedMenuItem == i);
 
-            int fontSize = 26;
+            int fontSize = 29;
             float textW = MeasureUIText(items[i], (float)fontSize);
             int textX = frameCenterX - (int)(textW / 2.0f);
             int textY = (int)y + 12;
 
-            Color itemColor = isSelected ? Gold : TextMain;
+            if(isSelected)DrawRectangleRounded(hitBox,.25f,6,Gold);
+            Color itemColor = isSelected ? Background : TextMain;
             DrawUIText(items[i], textX, textY, fontSize, itemColor);
 
             if (isSelected)
             {
-                DrawMenuArrow(textX - 28, textY + fontSize / 2);
-                DrawMenuArrow2(textX + (int)textW + 28, textY + fontSize / 2);
+                DrawMenuArrow(frameCenterX - 172, textY + fontSize / 2);
+                DrawMenuArrow2(frameCenterX + 172, textY + fontSize / 2);
             }
 
             if (Clicked(hitBox))

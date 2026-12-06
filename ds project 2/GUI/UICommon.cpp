@@ -1,6 +1,8 @@
 #include "Map.h"
 #include "AppState.h"
 #include <cmath>
+#include <sstream>
+#include <vector>
 #include <iostream>
 #include <string>
 
@@ -11,9 +13,7 @@ namespace GUI
     const int ScreenWidth = 1280;
     const int ScreenHeight = 800;
 
-    const Color Background = { 17, 19, 24, 255 }, Panel = { 27, 32, 41, 255 }, PanelLight = { 37, 45, 56, 255 },
-        TextMain = { 241, 238, 231, 255 }, TextMuted = { 165, 172, 181, 255 }, Gold = { 242, 184, 75, 255 },
-        Blue = { 110, 145, 181, 255 }, Teal = { 78, 170, 145, 255 }, Green = Teal, Red = { 201, 76, 85, 255 };
+
     Font UiFont = {};
     bool customFontLoaded = false;
     Texture2D menuBall = {};
@@ -47,12 +47,14 @@ namespace GUI
 
     void InitializeUI()
     {
-        const char* fontPath = "C:/Windows/Fonts/segoeui.ttf";
+        string local="data/fonts/Geo-Regular.ttf";
+        if(!FileExists(local.c_str()))local=string(GetApplicationDirectory())+"../../"+local;
+        const char* fontPath=local.c_str();
 
         if (FileExists(fontPath))
         {
             UiFont = LoadFontEx(fontPath, 64, nullptr, 0);
-            customFontLoaded = UiFont.texture.id != 0;
+            customFontLoaded = UiFont.texture.id != 0 && UiFont.texture.id != GetFontDefault().texture.id;
 
             if (customFontLoaded)
             {
@@ -335,7 +337,7 @@ namespace GUI
     void DrawUIText(const char* text, int x, int y, int fontSize, Color color)
     {
         const Vector2 position = { (float)x, (float)y };
-        DrawTextEx(UiFont, text, position, (float)fontSize, 0.7f, color);
+        DrawTextEx(UiFont, text, position, (float)fontSize, 0.3f, color);
     }
 
     void DrawMenuBall(int centerX, int centerY)
@@ -412,6 +414,7 @@ namespace GUI
         }
 
         DrawCoverTexture(menuBackground);
+        DrawRectangle(0,0,ScreenWidth,ScreenHeight,Fade(Background,.54f));
         return true;
     }
 
@@ -439,13 +442,13 @@ namespace GUI
 
     float MeasureUIText(const char* text, float fontSize)
     {
-        const Vector2 size = MeasureTextEx(UiFont, text, fontSize, 0.7f);
+        const Vector2 size = MeasureTextEx(UiFont, text, fontSize, 0.3f);
         return size.x;
     }
 
     float MeasureUIHeight(const char* text, float fontSize)
     {
-        const Vector2 size = MeasureTextEx(UiFont, text, fontSize, 0.7f);
+        const Vector2 size = MeasureTextEx(UiFont, text, fontSize, 0.3f);
         return size.y;
     }
 
@@ -481,25 +484,23 @@ namespace GUI
         const int mouseX = GetMouseX();
         const int mouseY = GetMouseY();
         const bool hover = enabled && mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
-        Color buttonColor = PanelLight;
+        Color buttonColor = Background;
 
         if (enabled)
         {
-            buttonColor = fill;
+            buttonColor = ColorIsEqual(fill,PanelLight)?Panel:fill;
 
             if (hover)
             {
-                buttonColor = ColorBrightness(fill, 0.14f);
+                buttonColor = ColorIsEqual(fill,Gold)?Gold:Lavender;
             }
         }
 
-        Color stroke = hover ? Gold : Color{ 56, 65, 77, 255 };
+        Color stroke = hover ? Gold : PanelLight;
         DrawRectangleRounded(rectangle, 0.19f, 8, buttonColor);
         DrawRectangleRoundedLinesEx(rectangle, 0.19f, 8, hover ? 2.f : 1.f, stroke);
-        Color textColor = !enabled ? TextMuted
-            : fill.r == Gold.r || fill.r == Teal.r || fill.r == Blue.r ? Background
-            : TextMain;
-        float labelSize = 20;
+        Color textColor = !enabled ? Disabled : ColorIsEqual(buttonColor,Panel)||ColorIsEqual(buttonColor,Background)?TextMain:Background;
+        float labelSize = 22;
         const float textWidth = width - 28;
 
         while (labelSize > 15 && MeasureUIText(label, labelSize) > textWidth)
@@ -518,7 +519,8 @@ namespace GUI
     void DrawPanel(float x, float y, float width, float height, const char* heading)
     {
         DrawRectangleRounded({ x, y, width, height }, 0.06f, 8, Panel);
-        DrawUIText(heading, (int)x + 20, (int)y + 16, 20, Gold);
+        DrawRectangleRoundedLinesEx({x,y,width,height},.06f,8,2,PanelLight);
+        DrawUIText(heading, (int)x + 20, (int)y + 13, 22, Gold);
     }
 
     bool Clicked(Rectangle rectangle)
@@ -564,6 +566,25 @@ namespace GUI
         }
     }
 
+    void FitText(const char* text,int x,int y,int width,int size,Color color){
+        while(size>12 && MeasureUIText(text,float(size))>width)--size;
+        DrawUIText(text,x,y,size,color);
+    }
+    // Measure the actual typeface before drawing in a fixed-height panel.
+    void FitParagraph(const char* text,int x,int y,int width,int height,int size,Color color){
+        vector<string> lines;
+        for(;;--size){
+            lines.clear();
+            istringstream words(text);
+            string word;
+            while(words>>word){
+                if(lines.empty()||MeasureUIText((lines.back()+" "+word).c_str(),float(size))>width)lines.push_back(word);
+                else lines.back()+=" "+word;
+            }
+            if(int(lines.size())*(size+2)<=height+2||size<=13)break;
+        }
+        for(auto &line:lines){FitText(line.c_str(),x,y,width,size,color);y+=size+2;}
+    }
     void DrawWrapped(const char* text, int x, int y, int width, int fontSize, Color color)
     {
         char line[512] = {};
@@ -643,7 +664,7 @@ namespace GUI
 
     void Grid(int x, int y, int w, int h)
     {
-        Color grid = { 36, 43, 54, 255 };
+        Color grid = Fade(PanelLight,.19f);
         for (int i = x + 18; i < x + w; i += 36)
             DrawLine(i, y, i, y + h, grid);
         for (int j = y + 18; j < y + h; j += 36)
@@ -678,7 +699,7 @@ namespace GUI
         DrawRectangle(42, 32, 6, 43, Gold);
         DrawUIText("VAULT HEIST", 65, 25, 29, TextMain);
         DrawUIText("THE ESCAPE NETWORK", 66, 60, 15, Gold);
-        DrawUIText("SECURE CHANNEL     /     VH-02", 968, 43, 16, Blue);
+        DrawUIText("SECURE CHANNEL     /     VH-02", 932, 43, 16, Blue);
         DrawLine(42, 100, 1238, 100, PanelLight);
     }
 }

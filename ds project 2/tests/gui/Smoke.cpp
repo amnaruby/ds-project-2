@@ -32,6 +32,9 @@ void draw(int x = -1, int y = -1)
     case 3:
         DrawMission();
         break;
+    case 5:
+        DrawSettings();
+        break;
     case 4:
         DrawResult();
         break;
@@ -80,6 +83,13 @@ int main(int argc, char **argv)
         draw();
         draw();
         TakeScreenshot("menu.png");
+        expect(UiFont.texture.id != GetFontDefault().texture.id, "Limelight missing");
+        draw(940, 535);
+        draw();
+        draw();
+        expect(page == 5, "settings");
+        TakeScreenshot("settings.png");
+        draw(100, 670);
         draw(940, 465);
         draw();
         draw();
@@ -111,11 +121,11 @@ int main(int argc, char **argv)
             play(0);
             play(0);
             play(0);
+            draw();draw();TakeScreenshot("incorrect.png");
             expect(page == 3 && game.mistakes == 3 && !game.failed(), "retry without heat");
             draw(399, 750);
             expect(page == 3 && !game.mistakes, "replay");
-            for (int x : {1, 2, 1, 2})
-                play(x);
+            for (int x : {1, 2, 1, 2}){play(x);if(game.cursor==2){draw();draw();TakeScreenshot("matrix.png");}}
             draw(555, 750);
             expect(page == 4 && passed && !saveError, "first clear");
             draw();
@@ -167,6 +177,9 @@ int main(int argc, char **argv)
                 draw(250, 755);
                 expect(details, "details");
                 draw();
+                draw();
+                TakeScreenshot(TextFormat("details%d.png", i + 1));
+                draw();
                 draw(250, 755);
                 expect(!details, "summary");
                 if (i == 9)
@@ -208,6 +221,12 @@ int main(int argc, char **argv)
                         }
                     }
                     expect(!Map::moving() && Map::destination() == 2, "courier did not arrive");
+                    play(1);
+                    start = GetTime();
+                    while (GetTime() - start < .45)
+                        draw();
+                    TakeScreenshot("vertical.png");
+                    expect(Map::destination() == 1, "upward travel");
                     draw(395, 750);
                     expect(!Map::moving() && Map::destination() == 0, "restart must reset courier");
                 }
@@ -299,3 +318,4 @@ int main(int argc, char **argv)
     CloseWindow();
     return 0;
 }
+

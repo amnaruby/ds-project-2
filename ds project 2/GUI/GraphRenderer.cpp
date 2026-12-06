@@ -50,6 +50,23 @@ void SelectGraphItem()
         }
     }
 }
+// Small wayfinding symbols stay inside the checkpoint and clear of the ID.
+static void waypoint(int x, int y, bool airport, Color ink)
+{
+    if (airport)
+    {
+        DrawRectangle(x - 1, y - 9, 3, 18, ink);
+        DrawTriangle({float(x), float(y - 6)}, {float(x - 8), float(y + 3)}, {float(x + 8), float(y + 3)}, ink);
+        DrawRectangle(x - 4, y + 6, 9, 2, ink);
+    }
+    else
+    {
+        DrawRectangleLinesEx({float(x - 8), float(y - 8), 17, 17}, 2, ink);
+        DrawCircleLines(x, y, 5, ink);
+        DrawRectangle(x - 1, y - 4, 2, 9, ink);
+        DrawRectangle(x - 4, y - 1, 9, 2, ink);
+    }
+}
 void DrawGraph(const AlgorithmState *s)
 {
     // Transitions use the previous snapshot only for drawing. Input remains live.
@@ -167,7 +184,7 @@ void DrawGraph(const AlgorithmState *s)
                    type != Input::Edge && reveal == i;
         Color rim = wrong || (play && game.removed == i) ? Red
                     : lit || current                     ? Gold
-                    : ready                              ? Blue
+                    : ready                              ? Lavender
                     : seen                               ? Teal
                                                          : TextMuted;
         bool priceChange = !s->distance.empty() && beforeAction.distance.size() == s->distance.size() &&
@@ -179,7 +196,7 @@ void DrawGraph(const AlgorithmState *s)
             DrawRing(p, 39 + ease * 19, 43 + ease * 19, 0, 360, 60, Fade(game.removed == i ? Red : Gold, 1 - progress));
         DrawCircle(x, y, 38, Background);
         DrawRectangleRounded({p.x - 28, p.y - 23, 56, 52}, .32f, 5, Map::colors.curb);
-        DrawRectangleRounded({p.x - 28, p.y - 27, 56, 52}, .32f, 5, lit ? Gold : PanelLight);
+        DrawRectangleRounded({p.x - 28, p.y - 27, 56, 52}, .32f, 5, lit ? Gold : Panel);
         DrawRing(p, 31, ready || current || lit ? 35.f : 33.f, 0, 360, 64, rim);
         if (ready || lit || CheckCollisionPointCircle(GetMousePosition(), p, 35))
             DrawRing(p, 38, 40, 0, 360, 64, lit ? Gold : Blue);
@@ -212,17 +229,19 @@ void DrawGraph(const AlgorithmState *s)
             tag = "NEXT";
         if (!tag.empty())
         {
-            int w = int(MeasureUIText(tag.c_str(), 17));
+            int w = int(MeasureUIText(tag.c_str(), 18));
+            int labelX = clamp(x-w/2, 46, 857-w);
             int top = (i == 1 || i == 3) ? y - 62 : y + 42;
-            DrawRectangle(x - w / 2 - 4, top - 1, w + 8, 23, Panel);
-            DrawUIText(tag.c_str(), x - w / 2, top, 17, rim);
+            DrawRectangleRounded({float(labelX - 5), float(top - 1), float(w + 10), 23}, .25f, 5, Background);
+            DrawUIText(tag.c_str(), labelX, top, 18, rim);
         }
         if (mission != 6 &&
             (i == 0 || i == graph.size() - 1 && mission != 0 && mission != 4 && mission != 5 && mission != 6))
         {
+            waypoint(x + 18, y, i != 0, lit ? Background : Gold);
             int tx = i && graph.size() == 5 ? x + 44 : x - 31, ty = i && graph.size() == 5 ? y - 9 : y - 62;
-            DrawRectangle(tx - 4, ty - 1, i ? 76 : 58, 21, Panel);
-            DrawUIText(i ? "AIRFIELD" : "VAULT", tx, ty, 15, TextMain);
+            DrawRectangle(tx - 4, ty - 1, i ? 93 : 67, 22, Background);
+            DrawUIText(i ? "AIRFIELD" : "VAULT", tx, ty, 17, TextMain);
         }
     }
     Map::character();
@@ -232,7 +251,8 @@ void DrawGraph(const AlgorithmState *s)
         auto p = node(v.id);
         bool lit = play && type != Input::Group && type != Input::Choice && type != Input::Dispatch &&
                    type != Input::Edge && reveal == v.id;
-        DrawUIText(TextFormat("%d", v.id), int(p.x) - 8, int(p.y) - 17, 28, lit ? Background : TextMain);
+        DrawUIText(TextFormat("%d", v.id), int(p.x - MeasureUIText(TextFormat("%d", v.id), 28) / 2), int(p.y) - 15, 28,
+                   lit ? Background : TextMain);
     }
     for (const auto &sign : signs)
     {
@@ -240,7 +260,12 @@ void DrawGraph(const AlgorithmState *s)
         Rectangle box{p.x - 33, p.y - 15, 66, 30};
         DrawRectangleRounded(box, .32f, 6, Background);
         DrawRectangleRoundedLinesEx(box, .32f, 6, sign.active ? 3.f : 1.f, sign.color);
-        DrawUIText(sign.text.c_str(), int(p.x - MeasureUIText(sign.text.c_str(), 16) / 2), int(p.y - 10), 16, TextMain);
+        int size = 18;
+        while (size > 13 && MeasureUIText(sign.text.c_str(), float(size)) > 60)
+            --size;
+        DrawUIText(sign.text.c_str(), int(p.x - MeasureUIText(sign.text.c_str(), float(size)) / 2),
+                   int(p.y - size / 2 - 1), size, TextMain);
     }
 }
 } // namespace GUI
+

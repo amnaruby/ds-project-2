@@ -11,14 +11,14 @@ namespace
 {
 void DrawIDList(const char *label, const IDs &ids, int x, int y, int width = 310)
 {
-    DrawUIText(label, x, y, 15, TextMuted);
-    int cursorX = x + (int)MeasureUIText(label, 15) + 8;
+    DrawUIText(label, x, y, 17, TextMuted);
+    int cursorX = x + (int)MeasureUIText(label, 17) + 8;
 
     for (int i = 0; i < (int)ids.size(); ++i)
     {
         char item[16] = {};
         snprintf(item, sizeof(item), "%d ", ids[i]);
-        const int itemWidth = (int)MeasureUIText(item, 16);
+        const int itemWidth = (int)MeasureUIText(item, 17);
 
         if (cursorX + itemWidth > x + width)
         {
@@ -26,7 +26,7 @@ void DrawIDList(const char *label, const IDs &ids, int x, int y, int width = 310
             cursorX = x;
         }
 
-        DrawUIText(item, cursorX, y, 16, TextMain);
+        DrawUIText(item, cursorX, y, 17, TextMain);
         cursorX += itemWidth;
     }
 }
@@ -34,17 +34,18 @@ void DrawIDList(const char *label, const IDs &ids, int x, int y, int width = 310
 } // namespace
 void Detailed(const AlgorithmState *s)
 {
-    DrawPanel(886, 115, 365, 516, showingDemo ? "DEMO STATE" : "YOUR STATE");
-    int y = 163;
+    DrawPanel(886, 115, 355, 482, showingDemo ? "DEMO STATE" : "YOUR STATE");
+    DrawRectangle(894, 158, 339, 433, Background);
+    int y = 161;
     auto line = [&](string text, Color c) {
-        DrawUIText(text.c_str(), 906, y, 16, c);
-        y += 24;
+        FitText(text.c_str(), 906, y, 324, 19, c);
+        y += 22;
     };
     auto list = [&](string name, const IDs &values) {
         if (!values.empty())
         {
             DrawIDList(name.c_str(), values, 906, y, 330);
-            y += 25;
+            y += 22;
         }
     };
     if (!s->event.empty())
@@ -185,17 +186,18 @@ void DrawStatePanel(const AlgorithmState *s)
          "Send as much as possible from 0 to 5."}};
     auto card = cards[mission];
     DrawPanel(886, 115, 355, 482, "FIELD NOTES");
-    int size = 20;
+    int size = 22;
     while (size > 15 && MeasureUIText(card.name, float(size)) > 310)
         --size;
     DrawUIText(card.name, 908, 163, size, Gold);
-    DrawWrapped(card.explanation, 908, 192, 310, 17, TextMain);
-    DrawUIText("OBJECTIVE", 908, 284, 15, Blue);
-    DrawWrapped(card.goal, 908, 307, 310, 17, TextMain);
+    FitParagraph(card.explanation, 906, 188, 318, 94, 20, TextMain);
+    DrawUIText("OBJECTIVE", 906, 284, 18, Gold);
+    FitParagraph(card.goal, 906, 307, 319, 46, 20, TextMain);
     DrawLine(908, 355, 1218, 355, PanelLight);
-    int y = 366;
+    DrawRectangle(893, 357, 341, 235, Background);
+    int y = 362;
     auto line = [&](string t, Color c) {
-        DrawUIText(t.c_str(), 910, y, 17, c);
+        FitText(t.c_str(), 906, y, 318, 19, c);
         y += 25;
     };
     if (!mission)
@@ -214,14 +216,12 @@ void DrawStatePanel(const AlgorithmState *s)
         else if (game.cursor == 2)
         {
             line("Adjacency matrix", Gold);
-            line("       0     1     2     3     4", Blue);
-            auto m = graph.matrix();
-            for (int i = 0; i < graph.size(); i++)
-            {
-                string t = to_string(i) + "     ";
-                for (int n : m[i])
-                    t += to_string(n) + "     ";
-                line(t, TextMain);
+            auto matrix=graph.matrix();
+            for(int i=0;i<graph.size();++i){
+                DrawUIText(TextFormat("%d",i),965+49*i,y,20,Blue);
+                DrawUIText(TextFormat("%d",i),910,y+30*(i+1),20,Blue);
+                for(int j=0;j<graph.size();++j)
+                    DrawUIText(TextFormat("%d",matrix[i][j]),965+49*j,y+30*(i+1),20,TextMain);
             }
         }
         else
@@ -256,7 +256,7 @@ void DrawStatePanel(const AlgorithmState *s)
                                : "Close the loop",
              Gold);
         if (!game.done())
-            DrawWrapped(game.next().hint.c_str(), 910, y, 294, 16, TextMuted);
+            FitParagraph(game.next().hint.c_str(), 906, y, 318, 590 - y, 19, TextMuted);
         return;
     }
 
@@ -404,6 +404,7 @@ void DrawStatePanel(const AlgorithmState *s)
         break;
     }
     if (!note.empty())
-        DrawWrapped(note.c_str(), 910, y + 4, 301, 16, TextMuted);
+        FitParagraph(note.c_str(), 906, y + 2, 318, 593 - y, 19, TextMuted);
 }
 } // namespace GUI
+

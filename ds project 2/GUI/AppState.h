@@ -10,16 +10,14 @@ namespace GUI
 	extern const int ScreenHeight;
 	extern Font UiFont;
 
-	extern const Color Background;
-	extern const Color Panel;
-	extern const Color PanelLight;
-	extern const Color TextMain;
-	extern const Color TextMuted;
-	extern const Color Gold;
-	extern const Color Blue;
-	extern const Color Teal;
-	extern const Color Green;
-	extern const Color Red;
+	// Interface palette. Terrain and sprite colours live in Map.h.
+    inline constexpr Color Background{52,36,92,255}, Panel{89,65,140,255},
+        PanelLight{146,116,200,255}, Lavender{198,180,240,255},
+        Gold{244,201,93,255}, TextMain{246,240,232,255}, TextMuted{221,210,239,255},
+        Disabled{183,170,203,255}, Teal{85,201,154,255}, Green=Teal,
+        Red{240,120,131,255}, Blue{145,188,235,255};
+    void FitText(const char* text,int x,int y,int width,int size,Color color);
+    void FitParagraph(const char* text,int x,int y,int width,int height,int size,Color color);
 
 	extern Graph graph;
 
